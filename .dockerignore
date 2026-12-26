@@ -1,0 +1,22 @@
+# 只有 serve.py 和页面进镜像，其余都是开发用的。
+# 这里用「排除法」而不是 "*" + 白名单：白名单形式一旦匹配不上中文文件名，
+# 构建会直接报找不到文件，排除法则不会误伤。
+venv/
+shots/
+.git/
+__pycache__/
+vendor/
+js/
+template.html
+data.json
+build.py
+gen_data.py
+verify.py
+compare_rules.py
+test_mingli.js
+requirements.txt
+README.md
+DEPLOY.md
+*.log
+*.png
+*.command

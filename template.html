@@ -1,0 +1,1980 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="择吉万年历">
+<meta name="theme-color" content="#a8322d">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2064%2064'%3E%3Crect%20width='64'%20height='64'%20rx='12'%20fill='%23a8322d'/%3E%3Ctext%20x='32'%20y='46'%20font-size='40'%20text-anchor='middle'%20fill='%23ffffff'%20font-family='serif'%3E%E5%90%89%3C/text%3E%3C/svg%3E">
+<title>择吉万年历</title>
+<style>
+:root{
+  --ink:#2b2620; --paper:#f7f3ea; --card:#fffdf8; --red:#a8322d; --gold:#a8842c;
+  --line:#e0d8c6; --muted:#8b8272; --green:#4a7c59;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:var(--paper); color:var(--ink);
+  font-family:"Songti SC","Source Han Serif SC","Noto Serif CJK SC",Georgia,"PingFang SC",serif;
+  -webkit-font-smoothing:antialiased;
+}
+header{
+  padding:14px 20px; border-bottom:1px solid var(--line); background:var(--card);
+  display:flex; align-items:center; gap:18px; flex-wrap:wrap; position:sticky; top:0; z-index:20;
+}
+h1{font-size:19px; margin:0; letter-spacing:3px; font-weight:600}
+h1 small{font-size:11px; letter-spacing:1px; color:var(--muted); margin-left:6px; font-weight:400}
+.tabs{display:flex; border:1px solid var(--line); border-radius:3px; overflow:hidden}
+.tabs button{
+  border:0; background:transparent; padding:7px 18px; font:inherit; font-size:14px;
+  cursor:pointer; color:var(--muted);
+}
+.tabs button.on{background:var(--red); color:#fff}
+.pickers{margin-left:auto; display:flex; gap:14px; align-items:center; flex-wrap:wrap}
+.pickers label{font-size:12px; color:var(--muted); display:flex; align-items:center; gap:6px}
+select{
+  font:inherit; font-size:13px; padding:5px 8px; border:1px solid var(--line);
+  background:var(--card); color:var(--ink); border-radius:3px;
+}
+main{display:flex; align-items:flex-start; gap:0}
+#calwrap{flex:1 1 auto; min-width:0; padding:18px 20px 40px}
+#detail{
+  width:340px; flex:0 0 340px; border-left:1px solid var(--line); background:var(--card);
+  padding:18px 20px 40px; min-height:calc(100vh - 58px);
+}
+.calhead{display:flex; align-items:center; gap:10px; margin-bottom:12px}
+.calhead .ym{font-size:22px; letter-spacing:2px; min-width:150px; text-align:center}
+.calhead .ym b{font-size:26px}
+button.nav{
+  border:1px solid var(--line); background:var(--card); font:inherit; font-size:16px;
+  width:34px; height:34px; border-radius:3px; cursor:pointer; color:var(--ink);
+}
+button.nav:hover{border-color:var(--red); color:var(--red)}
+button.txt{
+  border:1px solid var(--line); background:var(--card); font:inherit; font-size:13px;
+  padding:6px 12px; border-radius:3px; cursor:pointer; color:var(--muted);
+}
+button.txt:hover{border-color:var(--red); color:var(--red)}
+.weekdays{display:grid; grid-template-columns:repeat(7,1fr); gap:1px; margin-bottom:1px}
+.weekdays div{
+  background:var(--paper); text-align:center; font-size:12px; color:var(--muted); padding:7px 0; letter-spacing:1px;
+}
+.weekdays div.we{color:var(--red)}
+/* minmax(0,1fr) 而不是 1fr：1fr 的轨道底线是 min-content，格子里那几个
+   nowrap 的小徽标（冲X／休／★）会把整条轨道顶宽，窄屏上月历就横向溢出了 */
+.grid{display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:1px; background:var(--line); border:1px solid var(--line)}
+.cell{
+  background:var(--card); min-height:96px; min-width:0; padding:6px 7px; cursor:pointer; position:relative;
+  transition:background .12s;
+}
+.cell:hover{background:#fdf8ec}
+.cell.out{background:#f2eee4; opacity:.55; cursor:default}
+.cell.today{outline:2px solid var(--red); outline-offset:-2px}
+.cell.sel{background:#fbf3e2; box-shadow:inset 0 0 0 2px var(--gold)}
+.cell .hd{display:flex; align-items:baseline; gap:3px; flex-wrap:wrap; min-width:0}
+.cell .dn{font-size:19px; font-weight:600; font-family:Georgia,serif}
+.cell.we .dn{color:var(--red)}
+.cell .lunar{font-size:12px; color:var(--muted); margin-top:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.cell .lunar.jq{color:var(--red); font-weight:600}
+.cell .lunar.fest{color:var(--red)}
+.cell .mark{font-size:10.5px; color:var(--muted); margin-top:auto; position:absolute; bottom:6px; left:7px; right:7px;
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.cell .mark .dao{color:var(--gold)}
+.cell .mark .dao.hei{color:#9c9484}
+.badge{
+  position:absolute; top:0; right:0; background:var(--gold); color:#fff; font-size:10.5px;
+  padding:2px 6px; border-bottom-left-radius:4px; letter-spacing:1px;
+}
+.cell.am{background:linear-gradient(180deg,#fffaf0 0%,#fdf2d8 100%); box-shadow:inset 0 0 0 1px #e8d9a8}
+.cell.am .badge{background:var(--red)}
+.cx{font-size:10px; background:var(--red); color:#fff; border-radius:2px; padding:0 3px; align-self:center; white-space:nowrap}
+/* 放假(休)/补班(班)：全国统一的安排，比「冲」更该一眼看见，所以放「冲」前面 */
+.hb{font-size:10px; border-radius:2px; padding:0 3px; align-self:center; white-space:nowrap;
+  background:var(--red); color:#fff}
+.hb.ban{background:#8b8272}
+.legend{display:flex; gap:16px; flex-wrap:wrap; font-size:12px; color:var(--muted); margin:12px 0 0}
+#hotbar{background:linear-gradient(180deg,#fffaf0,#fdf2d8); border:1px solid #e8d9a8; border-radius:4px;
+  padding:11px 14px; font-size:13.5px; margin-bottom:14px; display:flex; align-items:center; gap:10px; flex-wrap:wrap}
+#hotbar b{letter-spacing:1px}
+#hotbar .hot{background:#fff; border:1px solid #e8d9a8; border-radius:3px; padding:3px 9px; cursor:pointer; font-size:13px}
+#hotbar .hot:hover{border-color:var(--red); color:var(--red)}
+#hotbar .hot em{font-style:normal; color:var(--gold); font-size:11px; margin-left:5px}
+.note{margin:14px 0 0; padding:11px 14px; background:#f4f1e8; border:1px solid var(--line); border-radius:4px;
+  font-size:12.5px; color:#6f675a; line-height:2}
+.note b{color:var(--ink)}
+.note .hd{letter-spacing:2px; color:var(--gold); font-weight:600; display:block; margin-bottom:2px}
+.legend i{display:inline-block; width:10px; height:10px; border-radius:2px; margin-right:4px; vertical-align:-1px}
+/* 详情 */
+#detail h2{margin:0 0 2px; font-size:20px; letter-spacing:1px}
+#detail .sub{font-size:12.5px; color:var(--muted); margin-bottom:14px}
+.sect{border-top:1px solid var(--line); padding-top:12px; margin-top:12px}
+.sect h3{margin:0 0 8px; font-size:12.5px; letter-spacing:2px; color:var(--gold); font-weight:600}
+.kv{display:grid; grid-template-columns:78px 1fr; gap:4px 8px; font-size:13px}
+.kv dt{color:var(--muted); font-size:12.5px}
+.kv dd{margin:0}
+.yiji{font-size:14px; line-height:1.85}
+.yiji .lab{font-size:11px; letter-spacing:2px; padding:1px 5px; border-radius:2px; margin-right:6px; color:#fff}
+.yiji .lab.y{background:var(--green)}
+.yiji .lab.j{background:#7d7468}
+.tags span{display:inline-block; font-size:12.5px; border:1px solid var(--line); border-radius:2px;
+  padding:1px 7px; margin:0 5px 5px 0; background:var(--paper)}
+.tags.good span{border-color:#cfe0d2; background:#f2f8f3}
+.tags.bad span{border-color:#e6d3cf; background:#fdf4f2}
+.hours{display:grid; grid-template-columns:repeat(6,1fr); gap:4px}
+.hour{border:1px solid var(--line); border-radius:3px; text-align:center; padding:5px 0; font-size:11px; color:var(--muted); background:var(--paper)}
+.hour b{display:block; font-size:13px; color:var(--ink); font-weight:600}
+.hour.ji{border-color:#d9c68a; background:#fdf6e2}
+.hour.ji b{color:var(--gold)}
+.hour.ji span{color:var(--gold)}
+.empty{color:var(--muted); font-size:13px; line-height:2}
+/* 安门视图 */
+#amwrap,#dirwrap,#bzwrap,#rdwrap,#toolwrap{flex:1 1 auto; min-width:0; padding:18px 20px 40px; display:none}
+#amwrap.on,#dirwrap.on,#bzwrap.on,#rdwrap.on,#toolwrap.on{display:block}
+.tabs{flex-wrap:wrap}
+input.degin{font:inherit; font-size:13.5px; padding:5px 8px; border:1px solid var(--line); border-radius:3px; background:var(--card); color:var(--ink)}
+table.bz{border-collapse:collapse; width:100%; margin-top:14px; font-size:13px}
+table.bz th,table.bz td{border:1px solid var(--line); padding:6px 8px; text-align:center}
+table.bz th{background:var(--paper); color:var(--muted); font-weight:400; font-size:12px; white-space:nowrap}
+table.bz td.gz{font-size:17px; font-weight:600; letter-spacing:1px}
+table.bz tr:nth-child(even) td{background:#fdfbf5}
+.bzinfo{font-size:13px; line-height:2.1; color:#6f675a; margin-top:12px}
+.w{border-bottom:1px dashed var(--gold); cursor:pointer}
+.w:active{background:#fdf2d8}
+#wordbox{margin-top:8px; font-size:12.5px; color:#6f675a; line-height:1.9; min-height:1px}
+#wordbox b{color:var(--red)}
+.favbtn{border:1px solid var(--line); background:var(--card); font:inherit; font-size:12.5px; padding:5px 10px;
+  border-radius:3px; cursor:pointer; color:var(--muted); margin-top:10px}
+.favbtn.on{border-color:var(--gold); color:var(--gold); background:#fdf8ec}
+.cell .star{color:var(--gold); font-size:11px; margin-left:2px}
+#favlist div{font-size:12.5px; color:#6f675a; line-height:2; border-bottom:1px dashed var(--line); padding:4px 0}
+@media print{
+  header,#sitefoot,#detail,.tabs,.opt,.legend,.note,#hotbar,#rangehint{display:none !important}
+  body{background:#fff}
+  #calwrap,#amwrap,#dirwrap,#bzwrap,#rdwrap,#toolwrap{padding:0}
+  .day,.cell{break-inside:avoid}
+}
+.bzinfo b{color:var(--ink)}
+
+/* —— 命主：筹码、档案卡、命盘 —— */
+.chips{display:inline-flex; gap:5px; flex-wrap:wrap; align-items:center; margin-left:2px}
+.chip{font:inherit; font-size:12px; padding:3px 10px; border:1px solid var(--line); border-radius:11px;
+  background:var(--card); color:var(--muted); cursor:pointer; line-height:1.5}
+.chip.on{border-color:var(--red); color:#fff; background:var(--red)}
+.chip.add{border-style:dashed; padding:3px 8px; color:var(--gold); border-color:var(--gold)}
+.chiptip{font-size:11.5px; color:#a89f8e; margin-right:2px}
+.plist{display:flex; flex-wrap:wrap; gap:8px; margin-top:12px}
+.syncline{font-size:12.5px; color:#a89f8e; margin-top:9px; line-height:1.6}
+.syncline .dot{display:inline-block; width:7px; height:7px; border-radius:50%; margin-right:5px;
+  vertical-align:1px; background:#c9c2b4}
+.syncline.ok .dot{background:#5c8a63}
+.syncline.busy .dot{background:#d8b96a}
+.syncline.off .dot{background:#c08b84}
+.syncline.local .dot{background:#b9b1a2}
+.syncline .hint{color:#9d947f}
+.syncline code{font-size:12px; background:rgba(0,0,0,.05); padding:0 3px; border-radius:2px}
+.syncline a{color:#8b8272; text-decoration:underline dotted}
+.syncline .retry{cursor:pointer; text-decoration:underline dotted}
+.pcard{display:flex; align-items:center; gap:6px; border:1px solid var(--line); border-radius:3px;
+  padding:6px 9px; background:var(--paper); font-size:12.5px}
+.pcard.on{border-color:#d8c48a; background:#fdf8ec}
+.pcard b{color:var(--ink)}
+.pcard em{font-style:normal; color:#a89f8e; font-size:11.5px}
+.mini{font:inherit; font-size:11.5px; padding:2px 7px; border:1px solid var(--line); border-radius:2px;
+  background:var(--card); color:var(--muted); cursor:pointer}
+.mini.del{color:var(--red); border-color:#e6d3cf}
+.tblwrap{overflow-x:auto; -webkit-overflow-scrolling:touch}
+table.bz.dy,table.bz.ln{font-size:12px}
+table.bz.dy th,table.bz.dy td,table.bz.ln th,table.bz.ln td{padding:4px 5px; white-space:nowrap}
+table.bz th.cur,table.bz td.cur{background:#fdf2d8 !important; border-color:#e8d9a8; color:var(--red); font-weight:600}
+/* —— 解读层 —— */
+.rdbody{font-size:13px; line-height:2.05; color:#5f584c}
+.rdbody p{margin:0 0 9px}
+.rdbody p:last-child{margin-bottom:0}
+.rdbody b{color:var(--ink)}
+.rdev{display:flex; flex-wrap:wrap; gap:5px; align-items:baseline; margin-top:9px;
+  font-size:11.5px; color:#a89f8e; line-height:1.9}
+.rdev b{color:#a89f8e; font-weight:600; letter-spacing:1px}
+.rdev span{border:1px solid #e7e2d6; background:#faf8f2; border-radius:2px; padding:1px 6px}
+.rlv{display:inline-block; font-size:11.5px; color:#fff; padding:1px 8px; border-radius:2px;
+  margin-right:7px; letter-spacing:1px}
+.rowof th,.rowof td{background:#fbf5e6 !important; font-weight:600; color:var(--ink)}
+table.bz td.s-good,table.bz tr.s-good td{background:#f2f8f3 !important}
+table.bz td.s-warn,table.bz tr.s-warn td{background:#fdf8ec !important}
+table.bz tr.s-bad td,table.bz tr.s-bad th{background:#fdf4f2 !important; color:#a8322d}
+.rcard{border:1px solid var(--line); border-radius:3px; padding:8px 11px; background:var(--paper);
+  font-size:12.5px; line-height:1.9; min-width:210px; flex:1 1 210px}
+.rcard b{color:var(--ink)}
+.rcard span{color:#8b8272; margin-left:6px}
+.rcard div{color:#6f675a; font-size:12px}
+.rcard.k-birth{border-left:3px solid #a8842c}
+.rcard.k-lunar{border-left:3px solid #9c9484}
+.rcard.k-fav{border-left:3px solid var(--red)}
+@media (max-width:520px){
+  .rcard{min-width:100%; flex-basis:100%}
+  .rdbody{font-size:12.5px; line-height:2}
+}
+.ss-ji{color:#3f6b47}
+.ss-xiong{color:#a8322d}
+.wx{display:inline-block; font-size:12px; padding:1px 7px; border-radius:2px; border:1px solid var(--line); background:var(--card)}
+.wx-木{color:#3f6b47; border-color:#cfe0d2}
+.wx-火{color:#a8322d; border-color:#e6d3cf}
+.wx-土{color:#8a6d3b; border-color:#e8d9a8}
+.wx-金{color:#7a7f88; border-color:#dcdfe4}
+.wx-水{color:#31586e; border-color:#cfdde4}
+.relrow{border:1px solid var(--line); border-radius:3px; padding:7px 9px; margin-bottom:6px;
+  background:var(--paper); font-size:12.5px; position:relative}
+.relrow b{color:var(--ink); margin-right:8px}
+.relrow.bad{border-color:#e6d3cf; background:#fdf4f2}
+.relrow.good{border-color:#cfe0d2; background:#f2f8f3}
+.relrow .sc{position:absolute; right:9px; top:7px; font-size:11.5px; color:#a89f8e}
+.relrow .rnotes{color:#6f675a; line-height:1.8; margin-top:3px}
+.jqgrid{display:grid; grid-template-columns:repeat(auto-fill,minmax(146px,1fr)); gap:6px; margin-top:12px; font-size:12.5px}
+.jqgrid div{border:1px solid var(--line); border-radius:3px; padding:6px 8px; background:var(--card); color:var(--muted)}
+.jqgrid div b{color:var(--red); margin-right:5px}
+.dirout{margin-top:14px; background:#fdf8ec; border:1px solid var(--line); border-radius:4px; padding:14px 16px}
+.dirout .big{font-size:17px; letter-spacing:1px}
+.dirout .big b{color:var(--red); font-size:22px}
+.dirout .sub{font-size:13px; color:var(--muted); margin-top:6px; line-height:1.9}
+.dirout .sub b{color:var(--ink)}
+.dirout.warn{border-color:#e6d3cf; background:#fdf4f2}
+ol.steps{margin:6px 0 0; padding-left:20px; font-size:13px; color:#6f675a; line-height:2}
+ol.steps b{color:var(--ink)}
+.shan{display:grid; grid-template-columns:repeat(auto-fill,minmax(76px,1fr)); gap:1px; background:var(--line); border:1px solid var(--line); margin-top:10px; font-size:12px}
+.shan div{background:var(--card); padding:5px 6px; text-align:center; color:var(--muted)}
+.shan div b{display:block; font-size:13.5px; color:var(--ink)}
+.shan div.hit{background:#fdf2d8; color:var(--red)}
+.shan div.hit b{color:var(--red)}
+input.deg{font:inherit; font-size:15px; width:92px; padding:5px 8px; border:1px solid var(--line); border-radius:3px; text-align:center}
+#calwrap.off{display:none}
+.amintro{background:var(--card); border:1px solid var(--line); border-radius:4px; padding:14px 16px; margin-bottom:18px}
+.amintro h2{margin:0 0 8px; font-size:16px; letter-spacing:1px}
+.amintro p{margin:0 0 6px; font-size:13px; color:var(--muted); line-height:1.9}
+.amintro .opt{display:flex; gap:18px; flex-wrap:wrap; margin-top:10px; font-size:13px; align-items:center}
+.amintro .opt label{display:flex; align-items:center; gap:6px; color:var(--ink)}
+.monblock{margin-bottom:26px}
+.tbtn{border:1px solid var(--line); background:var(--card); font:inherit; font-size:12.5px; padding:5px 11px;
+  border-radius:3px; cursor:pointer; color:var(--muted)}
+.tbtn.on{background:var(--red); border-color:var(--red); color:#fff}
+.tierblock{margin-bottom:28px}
+.tierblock .tt{font-size:15px; letter-spacing:1px; padding-bottom:7px; margin-bottom:10px; border-bottom:2px solid var(--line)}
+.tierblock .tt em{font-style:normal; font-size:12px; color:var(--muted); margin-left:8px}
+.tierblock .tt span{display:block; font-size:12px; color:var(--muted); margin-top:5px; letter-spacing:0; line-height:1.85; font-weight:400}
+.tt.t1{border-color:var(--red); color:var(--red)}
+.tt.t2{border-color:var(--gold); color:var(--gold)}
+.tt.t3{border-color:#9c9484; color:#6f675a}
+.tt.t4{border-color:#ddd5c4; color:#9c9484}
+.mt2{font-size:12.5px; color:var(--muted); margin:14px 0 8px; letter-spacing:1px}
+.day .st.t1{color:var(--red)} .day .st.t2{color:var(--gold)}
+.day .st.t3{color:#8b8272} .day .st.t4{color:#a8322d}
+.monblock>.mt{font-size:15px; letter-spacing:2px; color:var(--ink); border-bottom:2px solid var(--red);
+  display:inline-block; padding-bottom:3px; margin-bottom:12px}
+.days{display:grid; grid-template-columns:repeat(auto-fill,minmax(268px,1fr)); gap:1px; background:var(--line);
+  border:1px solid var(--line); border-radius:4px; overflow:hidden}
+.day{background:var(--card); padding:12px 14px; position:relative}
+.day.top{background:linear-gradient(180deg,#fffdf6,#fdf6e2)}
+.day .d1{display:flex; align-items:baseline; gap:8px}
+.day .d1 b{font-size:19px; font-family:Georgia,serif}
+.day .d1 .wk{font-size:12px; color:var(--muted)}
+.day .d1 .cd{margin-left:auto; font-size:11.5px; color:var(--red)}
+.day .d2{font-size:12.5px; color:var(--muted); margin-top:3px}
+.day .d3{font-size:12.5px; margin-top:7px; line-height:1.7}
+.day .d3 .k{color:var(--muted)}
+.day .st{position:absolute; top:10px; right:12px; font-size:11px; color:var(--gold); letter-spacing:1px}
+.day.top .st{color:var(--red)}
+.day .warn{color:var(--red); font-size:12px; margin-top:6px}
+.day .ok{color:var(--green); font-size:12px; margin-top:6px}
+#sitefoot{display:flex; gap:16px; align-items:center; padding:18px 20px 28px; border-top:1px solid var(--line); background:var(--card); margin-top:12px}
+#sitefoot .qr{background:#fff; padding:6px; border:1px solid var(--line); border-radius:4px; flex:0 0 auto}
+#sitefoot .qr svg{width:104px; height:104px; display:block}
+#sitefoot .qt{font-size:12.5px; color:var(--muted); line-height:2}
+#sitefoot .qt b{color:var(--ink)}
+#sitefoot .qt a{color:var(--red); text-decoration:none; font-weight:600}
+#sitefoot .qt span{display:block}
+@media (max-width:980px){
+  main{display:block}
+  #detail{width:auto; flex:none; border-left:0; border-top:1px solid var(--line); min-height:0}
+  .cell{min-height:78px}
+  .pickers{margin-left:0; width:100%}
+  .days{grid-template-columns:repeat(auto-fill,minmax(240px,1fr))}
+}
+@media (max-width:560px){
+  header{padding:9px 12px; gap:9px}
+  h1{font-size:16px; letter-spacing:2px}
+  h1 small{display:none}
+  .tabs button{padding:6px 13px; font-size:13px}
+  .pickers{gap:8px}
+  .pickers label{font-size:11.5px; gap:4px}
+  select{font-size:12.5px; padding:4px 6px}
+  #calwrap,#amwrap{padding:12px 10px 28px}
+  .calhead{gap:7px}
+  .calhead .ym{font-size:17px; min-width:100px}
+  .calhead .ym b{font-size:20px}
+  button.nav{width:30px; height:30px; font-size:14px}
+  button.txt{padding:5px 9px; font-size:12px}
+  .weekdays div{padding:5px 0; font-size:11px}
+  .cell{min-height:70px; padding:5px}
+  .cell .dn{font-size:16px; line-height:1.15}
+  .lun-pre{display:none}
+  .tsn{display:none}
+  .zxn{display:none}
+  .cell .lunar{font-size:11px; margin-top:2px; letter-spacing:.2px}
+  .cell .lunar.fest, .cell .lunar.jq{font-size:10px}
+  .cell .mark{font-size:9.5px; bottom:5px; left:5px; right:5px}
+  .cx{font-size:8.5px; margin-left:1px}
+  .cell .star{font-size:10px}
+  #detail .kv dd{font-size:13.5px}
+  #detail .kv dt{font-size:13px}
+  .yiji{font-size:14.5px; line-height:2}
+  .hour b{font-size:13.5px}
+  .hour span{font-size:11px}
+  .day .d2{font-size:13px; line-height:1.6}
+  .day .d3{font-size:13px; line-height:1.8}
+  .bzinfo{font-size:13.5px}
+  .note{font-size:13px; line-height:1.95}
+  .legend{font-size:12.5px; line-height:1.8}
+  .badge{font-size:9.5px; padding:1px 5px}
+  .cx{font-size:9px}
+  #detail{padding:14px 14px 28px}
+  #detail h2{font-size:17px}
+  .day{padding:10px 12px}
+  .days{grid-template-columns:1fr}
+  #hotbar{font-size:12.5px; padding:9px 11px; gap:7px}
+  #sitefoot{flex-direction:column; align-items:flex-start; padding:14px 12px 24px}
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>择吉万年历<small>自用</small></h1>
+  <div class="tabs">
+    <button id="tabcal" class="on" onclick="setView('cal')">月历</button>
+    <button id="tabam" onclick="setView('am')">择吉日</button>
+    <button id="tabdir" onclick="setView('dir')">测坐向</button>
+    <button id="tabbz" onclick="setView('bz')">命主</button>
+    <button id="tabrd" onclick="setView('rd')">解读</button>
+    <button id="tabtool" onclick="setView('tool')">工具</button>
+  </div>
+  <div class="pickers">
+    <label style="flex:3 1 240px">用事人<span id="profchips" class="chips"></span></label>
+    <label>门朝向<select id="door" onchange="onDoor()">
+      <option value="">未设置</option><option value="东">东</option><option value="南">南</option>
+      <option value="西">西</option><option value="北">北</option>
+    </select></label>
+  </div>
+</header>
+
+<main>
+  <div id="calwrap">
+    <div class="calhead">
+      <button class="nav" onclick="step(-1)">‹</button>
+      <div class="ym"><b id="y"></b>年<span id="m"></span>月</div>
+      <button class="nav" onclick="step(1)">›</button>
+      <button class="txt" onclick="goToday()">今天</button>
+      <button class="txt" onclick="jump()">跳转…</button>
+    </div>
+    <div class="weekdays">
+      <div class="we">日</div><div>一</div><div>二</div><div>三</div><div>四</div><div>五</div><div class="we">六</div>
+    </div>
+    <div id="hotbar"></div>
+    <div id="rangehint" style="display:none;color:#a8322d;font-size:12.5px;margin:-4px 0 12px"></div>
+    <div class="grid" id="grid"></div>
+    <div id="holhint" style="display:none;color:#8b8272;font-size:12.5px;margin:10px 0 0"></div>
+    <div class="legend">
+      <span><i style="background:#a8842c"></i>黄道日</span>
+      <span><i style="background:#9c9484"></i>黑道日</span>
+      <span><i style="background:var(--red)"></i>徽标「<b id="legenditem">安门</b>」＝当日宜该事项</span>
+      <span>点任意日期看当天宜忌与吉时</span>
+    </div>
+    <p class="note"><span class="hd">关于「宜忌」的口径</span>
+      农历日期、干支、节气、建除十二神、值日天神（黄道/黑道）、二十八宿、冲煞方位，这些由历法与固定规则推算，各家各书结果相同，不会打架。<br>
+      但<b>「宜什么、忌什么」这一层是择吉的铺注</b>：传统上要按所依底本（《协纪辨方书》《玉匣记》《象吉通书》等）和宜忌等第表，权衡神煞轻重后决定取舍，用词也有差异（有的写「安门」，有的写「修门／竖柱上梁」）。<br>
+      所以<b>同一天，不同通书给出不同说法是常态，不是哪本算错了</b>。本页宜忌按开源通用口径推算，若与手上的通胜原书不符，<b>以通胜原书为准</b>，本页只作快速筛选参考。</p>
+  </div>
+
+  <div id="amwrap">
+    <div class="amintro">
+      <h2 id="amtitle">宜「安门」的吉日</h2>
+      <p>列出今天以后全部宜安门的日期（按黄道日优先排序）。每条给出冲煞、当天吉时，以及<b>与所选用事人本命的关系</b>。</p>
+      <p>规则：黄道黑道、建除十二神、冲煞、吉时各家一致；标注「上吉」＝宜安门且为黄道日，「次吉」＝宜安门但为黑道日。</p>
+      <p style="color:#a8322d">「宜安门」这一项属择吉铺注，各家通书底本与取舍不同，可能与手上的通胜原书有出入——定日子请以通胜原书为准，本页用于快速缩小范围。</p>
+      <p><b>先在「命主」页填好生辰，这里就多一层本命筛选。</b>按传统，日支冲／刑用事人的年命或本命是要避开的（勾上「排除与本命相冲的日子」即生效）；日支与年命三合、六合，或落在天乙贵人、禄神上则加分，并在「本命」一行标出来。这一步做完，列出的就不只是「宜安门的日子」，而是「宜安门、且不犯你和家人的日子」。</p>
+      <p><b>和择日先生还差什么？</b>差在「度」——先生的功夫是结合房屋坐向、实地形势、以及本人八字的喜用神去权衡轻重，本页只按通用规则加权。把「时间范围」收窄到你实际要用的那一两个月，候选就降到先生给的那个量级了。</p>
+      <div class="opt">
+        <label>要办的事<select id="item" onchange="onItem()"></select></label>
+        <span style="color:#8b8272;font-size:12.5px">（括号内是 1900–2099 年间宜此事的天数）</span>
+      </div>
+      <div class="opt" id="tierbar">
+        <span style="color:#8b8272;font-size:12.5px">吉度：</span>
+        <button class="tbtn tb-tier on" data-t="0" onclick="setTier(0)">全部</button>
+        <button class="tbtn tb-tier" data-t="1" onclick="setTier(1)">① 上吉</button>
+        <button class="tbtn tb-tier" data-t="2" onclick="setTier(2)">② 吉日</button>
+        <button class="tbtn tb-tier" data-t="3" onclick="setTier(3)">③ 可用</button>
+        <button class="tbtn tb-tier" data-t="4" onclick="setTier(4)">△ 不建议</button>
+      </div>
+      <div class="opt" id="winbar">
+        <span style="color:#8b8272;font-size:12.5px">时间范围：</span>
+        <button class="tbtn tb-win on" data-w="0" onclick="setWin(0)">全部</button>
+        <button class="tbtn tb-win" data-w="30" onclick="setWin(30)">1个月内</button>
+        <button class="tbtn tb-win" data-w="60" onclick="setWin(60)">2个月内</button>
+        <button class="tbtn tb-win" data-w="180" onclick="setWin(180)">半年内</button>
+      </div>
+      <div class="opt">
+        <label><input type="checkbox" id="hideChong" onchange="renderAm()">排除与本命相冲的日子</label>
+        <label><input type="checkbox" id="hideHeavy" onchange="renderAm()">排除重大凶煞日（往亡／月厌／土府／地火等）</label>
+        <span id="amcount" style="color:#8b8272;font-size:12.5px"></span>
+      </div>
+    </div>
+    <div id="amlist"></div>
+    <div id="amrange" class="legend" style="margin-top:14px"></div>
+  </div>
+
+  <div id="dirwrap">
+    <div class="amintro">
+      <h2>测房子的坐向 / 门向</h2>
+      <p>风水上的「向」指<b>大门所朝的方向</b>——<b>站在屋里、面朝门外</b>看出去的那个方位（也就是气进来的方向）。反方向叫「坐」。所以「坐北朝南」＝背后靠北、大门朝南。</p>
+      <p style="color:#a8322d">最容易搞反的一点：<b>从外面进门时你面朝的是屋里（那是「坐」），不是「向」</b>。判断口诀：罗盘朝着门外读到的方向，就是「向」。</p>
+      <ol class="steps">
+        <li>走到<b>大门内侧</b>，背对屋子、面朝门外站好（准备出门的姿势）。</li>
+        <li>手机打开「指南针」App（或风水罗盘 App），<b>水平</b>端在身前。</li>
+        <li>远离金属门框、防盗门、电梯井、配电箱、冰箱等干扰，必要时<b>往门外退一两步</b>再测。</li>
+        <li>读正前方方位角的度数，<b>测三次</b>看是否一致（误差 5° 以内就算稳），填到下面。</li>
+      </ol>
+      <div class="opt">
+        <label>指南针读数（0–360°）<input class="deg" type="number" id="deg" min="0" max="360" step="1" placeholder="例 175" oninput="calcDir()"></label>
+        <button class="txt" onclick="applyDoor()">按这个朝向看安门吉日 ›</button>
+      </div>
+      <div id="dirout"></div>
+    </div>
+    <p class="note"><span class="hd">二十四山对照（每山 15°）</span>
+      罗盘把一圈分成二十四山，每山 15°：例如读数 172.5°–187.5° 都算「午」（正南）。下表高亮的就是你测出的那一山。</p>
+    <div class="shan" id="shantable"></div>
+    <p class="note"><span class="hd">关于磁北</span>
+      罗盘和手机指南针用的都是<b>磁北</b>，传统风水本来就用磁北，所以不用自己去修正真北（差值）。<br>
+      另外，现代公寓有个老争议：以<b>大门</b>定向（多数师门）还是以<b>阳台/最大采光面</b>定向（阳定向）。如果你拿不准，把大门和阳台两个方向的读数都记下来，交给师傅定，本页对「煞方」的提醒两种都能用。</p>
+  </div>
+
+  <div id="bzwrap">
+    <div class="amintro">
+      <h2>命主</h2>
+      <p>填自己（和一起住的人）的出生日期、时间。择日先生第一步就是看这个——知道该避开哪些与本人年命相冲的日子。
+        存好后上面的「用事人」就能勾选，<b>择吉日会按本命筛</b>。</p>
+      <div class="opt">
+        <label>称呼<input type="text" id="pname" placeholder="本人" class="degin" style="width:5.5em"></label>
+        <label>出生日期<input type="date" id="by" class="degin"></label>
+        <label>出生时间<input type="time" id="bt" value="12:00" class="degin"></label>
+        <label>性别<select id="psex" class="degin"><option value="1">男</option><option value="0">女</option></select></label>
+        <button class="txt" onclick="saveProfile()">保存并排盘 ›</button>
+        <span id="bzhint" style="color:#8b8272;font-size:12.5px"></span>
+      </div>
+      <div id="syncline" class="syncline"></div>
+      <div id="plist" class="plist"></div>
+      <div id="baziout"></div>
+    </div>
+    <p class="note"><span class="hd">说明</span>
+      四柱按「节气」定月柱、年柱以立春为界，与港式通胜一致；性别只用于大运顺逆（阳男阴女顺排）。<br>
+      全部在本机算，<b>不出网、不上传</b>；生辰存在浏览器 localStorage，不经任何服务器。<br>
+      大运起运天数各家算法有细微出入；十神与神煞取《渊海子平》《三命通会》通行版本，个别字有两说处已在源码注释中标出。</p>
+  </div>
+
+  <div id="rdwrap">
+    <div class="amintro">
+      <h2>解读</h2>
+      <p>把命盘上那些术语翻成人话：日主是什么底色、十神里哪一路重、神煞什么意思、四柱之间怎么拉扯、眼下这十年在哪个主题上。</p>
+      <p><b>怎么读这一段：</b>每条结论底下都挂着「依据」，指的是命盘上哪几个字段推出来的——看不懂结论就看依据，
+        对不上就当这条不成立。这些话是<b>把传统讲法整理成一段话</b>，不是预测，也不是命定；
+        同一张盘各家讲的轻重本来就不同。</p>
+      <p style="color:#8b8272;font-size:12.5px">全部在这台机器上按规则拼出来——不联网、不调模型、生辰不出本机。</p>
+      <div class="opt">
+        <label>看谁的<select id="rdProf" onchange="renderRd()"></select></label>
+        <span id="rdHint" style="color:#8b8272;font-size:12.5px"></span>
+      </div>
+      <div id="rdToday"></div>
+      <div id="rdOut"></div>
+    </div>
+    <div class="amintro">
+      <h2>择时：这一天哪个时辰合适</h2>
+      <p>在「当天吉时」（各家一致的黄道吉时）之上，再叠一层<b>与你本命的关系</b>：
+        时辰地支冲你的年命或本命要避开，落在天乙贵人、禄神上则加分；时干对你是吉神还是凶神也算进去。</p>
+      <div class="opt">
+        <label>日期<input type="date" id="hrDate" class="degin"></label>
+        <button class="txt" onclick="renderHours()">挑时辰 ›</button>
+      </div>
+      <div id="hrOut"></div>
+    </div>
+    <p class="note"><span class="hd">说明</span>
+      这一页的每一条都在讲「传统是怎么说的」，不是在讲「你会怎样」。命理各家版本有出入的地方，
+      本页取通行讲法并在「依据」里把出处标出来。<br>
+      子时在历法上分早晚两段（23–24 与 0–1），干支不同、吉凶也可能不同，所以择时那里分开列；月历和详情页显示「吉时」时按传统合并成一个「子时」。</p>
+  </div>
+
+  <div id="toolwrap">
+    <div class="amintro">
+      <h2>日期互转</h2>
+      <div class="opt">
+        <label>公历<input type="date" id="csDate" class="degin"></label>
+        <button class="txt" onclick="convSolar()">转农历 ›</button>
+      </div>
+      <div id="csOut" class="bzinfo"></div>
+      <div class="opt" style="margin-top:12px">
+        <label>农历<input type="number" id="lnY" class="degin" style="width:80px" placeholder="年">年
+          <input type="number" id="lnM" class="degin" style="width:56px" placeholder="月">月
+          <input type="number" id="lnD" class="degin" style="width:56px" placeholder="日">日</label>
+        <label style="font-size:12.5px"><input type="checkbox" id="lnLeap">闰月</label>
+        <button class="txt" onclick="convLunar()">转公历 ›</button>
+      </div>
+      <div id="lnOut" class="bzinfo"></div>
+    </div>
+    <div class="amintro">
+      <h2>相隔天数</h2>
+      <div class="opt">
+        <label>从<input type="date" id="d1" class="degin"></label>
+        <label>到<input type="date" id="d2" class="degin"></label>
+        <button class="txt" onclick="calcDiff()">算一算 ›</button>
+      </div>
+      <div id="dfOut" class="bzinfo"></div>
+    </div>
+    <div class="amintro">
+      <h2>我标记的日子</h2>
+      <div id="favlist"></div>
+    </div>
+    <div class="amintro">
+      <h2>该记着的事</h2>
+      <div id="remindOut"></div>
+      <div class="opt" style="margin-top:12px">
+        <button class="txt" onclick="exportIcs()">导出到日历（.ics）›</button>
+        <span id="icsOut" style="color:#8b8272; font-size:13px"></span>
+      </div>
+      <div class="note">导出的是<b>未来 10 年</b>的每一天具体日期，不是「每年重复」——
+        农历生日每年落在不同的公历日（今年 2 月 17，明年 2 月 6），日历软件的重复规则表达不了，
+        硬写会年年错。每个事件提前一天提醒，10 年后再导一次就行。文件在本机生成，不上传。</div>
+    </div>
+    <div class="amintro">
+      <h2>合婚</h2>
+      <p>拿两个人的盘对照。传统合婚主要看四层：<b>年支（生肖）</b>合冲、<b>日支（夫妻宫）</b>、
+        <b>年命纳音</b>、以及两人<b>五行是否互补</b>；这里再加一层「彼此怎么看对方」（各自的日干对对方日干是哪个十神）。</p>
+      <div class="opt">
+        <label>一方<select id="hmA"></select></label>
+        <label>另一方<select id="hmB"></select></label>
+        <button class="txt" onclick="doMarriage()">合一下 ›</button>
+      </div>
+      <div id="hmOut"></div>
+    </div>
+    <div class="amintro">
+      <h2>起名：按喜用神挑字</h2>
+      <p>先拿一张命盘，看八字喜哪几个五行，再往那几行里挑字。字按<b>偏旁和字义</b>归五行，是民间最通行的取法。</p>
+      <div class="opt">
+        <label>按谁的八字<select id="nmProf"></select></label>
+        <button class="txt" onclick="doNames()">看建议 ›</button>
+      </div>
+      <div id="nmOut"></div>
+    </div>
+    <div class="amintro">
+      <h2>号码（民俗玩法）</h2>
+      <p>把号码的数字加起来，归到 1–81，查五格剖象法的数理吉凶；再看尾数的五行。</p>
+      <p style="color:#a8322d">先说清楚：<b>这套 81 数理原本是给姓名笔画用的</b>，套到手机号、车牌上是近代才有的玩法，
+        谈不上传统依据，各家的算法和短语也不一样。当个乐子看，别拿它决定换不换号。</p>
+      <div class="opt">
+        <label>号码／车牌<input type="text" id="numIn" class="degin" style="width:13em" placeholder="如 8888 / 沪A12345"></label>
+        <button class="txt" onclick="doNumber()">算一下 ›</button>
+      </div>
+      <div id="numOut"></div>
+    </div>
+    <div class="amintro">
+      <h2>二十四节气</h2>
+      <div class="opt">
+        <label>年份<select id="jqYear" onchange="renderJq()"></select></label>
+      </div>
+      <div id="jqlist"></div>
+    </div>
+  </div>
+
+  <aside id="detail"><div class="empty">← 点月历里的任意日期，这里显示当天的宜忌、冲煞和吉时。</div></aside>
+</main>
+
+<footer id="sitefoot">
+  <div class="qr">__QR__</div>
+  <div class="qt">
+    <b>手机上打开这个页面：</b><a href="__URL__">__URL__</a>
+    <span>手机与这台电脑连同一个 Wi-Fi，扫左边的二维码即可；在手机浏览器里「添加到主屏幕」，用起来和 App 一样。</span>
+    <span>本页完全离线运行，数据不出本机网络，不联网、无广告。</span>
+  </div>
+</footer>
+
+<script>
+__LUNAR__
+</script>
+<script>
+__MINGLI__
+</script>
+<script>
+__READING__
+</script>
+<script>
+const DATA = __DATA__;
+const HOLIDAYS = __HOLIDAYS__;   // 手工维护的年度放假表（见 holidays.json），优先于库里的
+const ZHI = ['子','丑','寅','卯','辰','巳','午','未','申','酉','戌','亥'];
+const ZHI_T = {子:'23-01',丑:'01-03',寅:'03-05',卯:'05-07',辰:'07-09',巳:'09-11',午:'11-13',未:'13-15',申:'15-17',酉:'17-19',戌:'19-21',亥:'21-23'};
+const ZODIACS = ['鼠','牛','虎','兔','龙','蛇','马','羊','猴','鸡','狗','猪'];
+const WK = ['周日','周一','周二','周三','周四','周五','周六'];
+const DEFAULT_ITEM = '安门';          // 默认要办的事（本页主要用途：装修安门）
+// 「诸事不宜」等整日断语在 gen_data.py 统计词频时已剔除，不会混进「要办的事」下拉
+
+/* ═══════════ 数据层 ═══════════
+   历法字段（农历、干支、节气、建除、值神、冲煞、星宿、吉时、宜忌、方位、九星……）
+   由 lunar-javascript 实时推算，按日期缓存；只有 cnlunar 港式口径的「宜忌等第 + 德日」
+   预生成在 DATA.lv 里（一个字符一天）。
+
+   分三级按需计算——「吉时」的 getTimes() 独占全部开销的三分之一，
+   月历格子用不上它，所以不能一律算全套：
+     0 = 月历格子 / 择日筛选   1 = 择吉日卡片   2 = 详情面板               */
+const MIN_ISO = DATA.start, MAX_ISO = DATA.end;
+const START_MS = Date.parse(DATA.start + 'T00:00:00');
+const DAY_MS = 86400000;
+const CACHE = [new Map(), new Map(), new Map()];
+
+function inRange(iso){ return iso >= MIN_ISO && iso <= MAX_ISO; }
+function isoOf(ms){
+  const d = new Date(ms);
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+}
+function msOf(iso){ return Date.parse(iso + 'T00:00:00'); }
+
+/* ── 放假与调休 ──────────────────────────────────────────────────────────
+   两个来源，手工的那份优先：
+     1. HOLIDAYS（holidays.json，我们自己在国务院公布后补）—— 覆盖以后年份
+     2. HolidayUtil（lunar-javascript 内置）—— 实测覆盖 2002–2026
+
+   库里没有的年份要**明说没有**，不能当成「这天不放假」。历史上国务院是
+   头一年 11 月前后公布次年的安排，在那之前那个年份就是真的没有数据。
+   所以按「年」判断有没有数据，而不是按「天」。                              */
+const HOL_DAY = new Map();      // ymd -> {n: 名称, work: 是否补班} | null
+const HOL_YEAR = new Map();     // 年份 -> 这一年有没有任何数据
+const HOL_FIRST_YEAR = 2002;    // 库里放假数据最早的年份，比这早的不提「缺数据」
+
+function holidayRaw(iso){
+  const m = HOLIDAYS[iso];
+  if (m && m[0]) return { n: m[0], work: !!m[1] };
+  try {
+    const h = (typeof HolidayUtil !== 'undefined') && HolidayUtil.getHoliday(iso);
+    if (h) return { n: String(h.getName() || '').replace(/[（(].*$/, '') || '假日', work: !!h.isWork() };
+  } catch(e){}
+  return null;
+}
+function holidayOf(iso){
+  if (HOL_DAY.has(iso)) return HOL_DAY.get(iso);
+  const v = holidayRaw(iso);
+  HOL_DAY.set(iso, v);
+  return v;
+}
+/** 这一年到底有没有放假数据（没有 ≠ 这天不放假） */
+function holidayYearKnown(y){
+  if (HOL_YEAR.has(y)) return HOL_YEAR.get(y);
+  let known = false;
+  for (let m = 1; m <= 12 && !known; m++){
+    const dim = new Date(y, m, 0).getDate();
+    for (let d = 1; d <= dim; d++){
+      if (holidayRaw(y + '-' + String(m).padStart(2, '0') + '-' + String(d).padStart(2, '0'))){ known = true; break; }
+    }
+  }
+  HOL_YEAR.set(y, known);
+  return known;
+}
+
+// 宜忌等第(0-3) + 是否德日(0/1)，取自 DATA.lv 的第 n 个字符
+function tierInfo(iso){
+  const i = Math.round((msOf(iso) - START_MS) / DAY_MS);
+  if (i < 0 || i >= DATA.lv.length) return { lv: 1, de: 0 };
+  const c = DATA.lv.charCodeAt(i) - 48;
+  return { lv: c >> 1, de: c & 1 };
+}
+
+function buildRec(iso, level){
+  const p = iso.split('-');
+  const s = Solar.fromYmd(+p[0], +p[1], +p[2]);
+  const l = s.getLunar();
+  const ti = tierInfo(iso);
+  const rec = {
+    d: iso, lv: ti.lv,
+    lm: l.getMonthInChinese() + '月', ld: l.getDayInChinese(), gz: l.getDayInGanZhi(),
+    zx: l.getZhiXing(), ts: l.getDayTianShen(), ty: l.getDayTianShenType(),
+    yi: l.getDayYi().filter(x => x !== '馀事勿取' && x !== '无'),
+    ji: l.getDayJi().filter(x => x !== '诸事不宜' && x !== '无'),
+    chong: l.getDayChongShengXiao(), sha: l.getDaySha(),
+    nay: l.getDayNaYin()   // 本命相冲筛选要用（日纳音 vs 年命纳音），放 level 0 保证各级评分一致
+  };
+  if (ti.de) rec.de = 1;
+  const jq = l.getJieQi(); if (jq) rec.jq = jq;
+  const fest = s.getFestivals().concat(l.getFestivals()); if (fest.length) rec.fest = fest;
+  const hd = holidayOf(iso); if (hd) rec.hd = hd;      // 放假 / 补班
+  if (level < 1) return rec;
+
+  rec.xiu = l.getXiu() + l.getZheng() + l.getAnimal();
+  rec.xl = l.getXiuLuck();
+  rec.js = l.getDayJiShen(); rec.xs = l.getDayXiongSha();
+  const jishi = [];
+  l.getTimes().forEach(t => {
+    if (t.getTianShenLuck() === '吉'){
+      const z = t.getGanZhi().slice(-1);
+      if (jishi.indexOf(z) < 0) jishi.push(z);
+    }
+  });
+  rec.jishi = jishi;
+  if (level < 2) return rec;
+
+  rec.nay = l.getDayNaYin(); rec.xun = l.getDayXunKong();   // nay 在 level 0 已给，这里对齐一次
+  rec.pg = l.getPengZuGan() + '；' + l.getPengZuZhi();
+  rec.xi = l.getDayPositionXiDesc(); rec.cai = l.getDayPositionCaiDesc(); rec.fu = l.getDayPositionFuDesc();
+  rec.yg = l.getDayPositionYangGuiDesc(); rec.yin = l.getDayPositionYinGuiDesc();
+  rec.tai = l.getDayPositionTai(); rec.tsui = l.getDayPositionTaiSuiDesc();
+  rec.jx = l.getDayNineStar().toString().slice(0, 2);
+  rec.yn = l.getYearNineStar().toString().slice(0, 2);
+  rec.mn = l.getMonthNineStar().toString().slice(0, 2);
+  rec.yx = l.getYueXiang(); rec.ly = l.getLiuYao(); rec.wh = l.getWuHou(); rec.ss = l.getSeason();
+  return rec;
+}
+
+function getRec(iso, level){
+  const c = CACHE[level || 0];
+  let r = c.get(iso);
+  if (!r){ r = buildRec(iso, level || 0); c.set(iso, r); }
+  return r;
+}
+// 超出收录范围返回 null，渲染层据此显示「不在范围内」
+function recOrNull(iso, level){ return inRange(iso) ? getRec(iso, level) : null; }
+
+function iso(d){ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+function todayISO(){ return iso(new Date()); }
+function daysBetween(a,b){ return Math.round((new Date(b+'T00:00:00') - new Date(a+'T00:00:00'))/86400000); }
+
+let state = { y: new Date().getFullYear(), m: new Date().getMonth(), view:'cal', profs:[], door:'', sel:null, tier:0 };
+
+// ══════════════════════════════════════════════════════════════════════
+//  命主档案（存在浏览器本地，不上传）
+// ══════════════════════════════════════════════════════════════════════
+const PROFS_KEY = 'almanac-profiles', SEL_KEY = 'almanac-profs-sel', TOMB_KEY = 'almanac-profs-tomb';
+function loadJSON(k, dflt){
+  try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? dflt : v; }
+  catch(e){ return dflt; }
+}
+function saveJSON(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} }
+
+const PROFS = loadJSON(PROFS_KEY, []);       // [{id,name,date,time,gender,updatedAt}]
+const profCache = new Map();                 // id -> ML.buildProfile 结果
+const relCache = new Map();                  // 「命主id|日干支」-> 关系结果
+
+function saveProfs(){ saveJSON(PROFS_KEY, PROFS); profCache.clear(); relCache.clear(); renderChips(); initProfSelects(); }
+function profOf(id){
+  if (profCache.has(id)) return profCache.get(id);
+  const raw = PROFS.find(p => p.id === id);
+  const p = raw ? ML.buildProfile(raw) : null;
+  if (p) p.id = id;
+  profCache.set(id, p);
+  return p;
+}
+function activeProfs(){ return state.profs.map(profOf).filter(Boolean); }
+
+// ══════════════════════════════════════════════════════════════════════
+//  跨设备同步
+// ══════════════════════════════════════════════════════════════════════
+// 页面本身是静态的（NAS 上 nginx 直接发文件），同步走同一台机器上的 serve.py。
+// 地址跟着页面走，不用改代码：
+//   页面在 80/443 上（nginx 发的静态文件）→ 接口在 8799
+//   页面本身就在别的端口上（就是 serve.py 发的）→ 接口在同端口
+// 后半条让「换个端口起一份自己的实例」能自洽 —— 不然本地跑测试时，页面会跑去连
+// 你平时用的那个 8799，把测试数据混进真档案里。
+//
+// 接口不通就退回纯本地模式 —— 日历、排盘、择日全都不受影响，只是这台设备上的
+// 改动传不到别的设备。这是刻意的：同步是加法，不该成为单点故障。
+//
+// 唯独 file:// 打开的这份**完全不联网**：它是被拷到 U 盘/桌面单独用的离线副本，
+// 里面烘死的 NAS 地址可能早就变了（换网、换 IP），拿旧地址去够既没意义又会在
+// 控制台刷一串 ERR_CONNECTION_REFUSED。要跨设备共用就用 NAS 地址打开。
+
+const SYNC_PORT = 8799;
+const SYNC_URL = (location.protocol === 'http:' || location.protocol === 'https:')
+      ? '//' + location.hostname
+        + ':' + ((location.port && location.port !== '80' && location.port !== '443')
+                 ? location.port : SYNC_PORT)
+        + '/api/profiles'
+      : null;
+
+let syncState = SYNC_URL ? 'idle' : 'local';   // idle | busy | ok | off | local
+
+function tombstones(){
+  const o = loadJSON(TOMB_KEY, {});
+  return (o && typeof o === 'object' && !Array.isArray(o)) ? o : {};
+}
+function saveTombstones(o){ saveJSON(TOMB_KEY, o); }
+function stamp(p){ p.updatedAt = Date.now(); return p; }
+
+function syncReq(opt){
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), 6000);
+  return fetch(SYNC_URL, Object.assign({ signal: ctl.signal, cache: 'no-store' }, opt))
+    .then(r => r.json().then(j => {
+      if (!r.ok) throw new Error(j.error || ('HTTP ' + r.status));
+      return j;
+    }))
+    .finally(() => clearTimeout(timer));
+}
+
+/** 把本地整份发给服务端合并，再采用合完的结果。
+ *
+ *  **同步只有这一个动作。** 不做「只拉不推」：服务端那边一切都是按 id 合并的，
+ *  推上去只会多、不会少；而只拉不推会在「服务端还是空的」时候把本机这份覆盖成空
+ *  （比如刚清过库、或容器头一次起来），本机那些还没传上去过的生辰就白存了。 */
+function syncPush(){
+  if (!SYNC_URL) return;
+  syncState = 'busy'; paintSync();
+  return syncReq({ method: 'POST', headers: { 'Content-Type': 'application/json' },
+                   body: JSON.stringify({ profiles: PROFS, tombstones: tombstones(),
+                                          favs: getFavs(), favStamps: getFavStamps() }) })
+    .then(adoptServer)
+    .catch(e => { syncState = 'off'; paintSync(e.message); });
+}
+
+/* 服务端合并完的才是准的，本地整份换成它。
+   这么换之所以安全，是因为**换之前一定先把本地的推了上去**（见 syncPush）：
+   本机独有的条目已经进服务端了，回来的一份只多不少。反过来说，任何「只拉不推」
+   的调用都会在这台设备有、服务端没有的时候把它清掉 —— 所以别这么调。 */
+function adoptServer(d){
+  if (!d || !Array.isArray(d.profiles)) throw new Error('返回格式不对');
+  saveTombstones(d.tombstones || {});
+  const before = JSON.stringify(PROFS);
+  PROFS.length = 0;
+  d.profiles.forEach(p => PROFS.push(p));
+  saveProfs();
+  state.profs = state.profs.filter(id => PROFS.some(p => p.id === id));
+  if (!state.profs.length && PROFS.length) state.profs = PROFS.map(p => p.id);
+  saveJSON(SEL_KEY, state.profs);
+  // 收藏：服务端那份是合完的，整份收下
+  const favBefore = JSON.stringify(getFavs());
+  if (Array.isArray(d.favs)) setFavs(d.favs.slice().sort());
+  saveFavStamps(d.favStamps && typeof d.favStamps === 'object' ? d.favStamps : {});
+  syncState = 'ok';
+  if (before !== JSON.stringify(PROFS) || favBefore !== JSON.stringify(getFavs())) repaintAfterSync();
+  paintSync();
+}
+
+function repaintAfterSync(){
+  render(); renderHot(); renderProfList(); renderChips(); renderFavs();
+  if (state.view === 'am') renderAm();
+  if (state.sel) showDetail(recOrNull(state.sel, 2));
+  const keep = state.editing || state.profs[0] || (PROFS[0] && PROFS[0].id);
+  if (state.view === 'bz' && keep && PROFS.some(p => p.id === keep)) showChart(keep);
+}
+
+function paintSync(msg){
+  const el = document.getElementById('syncline');
+  if (!el) return;
+  const cls = syncState === 'ok' ? 'ok' : syncState === 'busy' ? 'busy'
+            : syncState === 'off' ? 'off' : syncState === 'local' ? 'local' : '';
+  let txt;
+  if (syncState === 'ok') txt = '已同步 —— 所有设备共用这一份生辰和标记的日子';
+  else if (syncState === 'busy') txt = '同步中…';
+  else if (syncState === 'off') txt = '没连上同步服务，现在只在<b>这台设备</b>上生效（日历照常能用）';
+  else if (syncState === 'local') txt = '<b>离线单文件</b> —— 这份只存在本机浏览器，不上传任何服务器'
+        + '<br><span class="hint">想要手机电脑共用一份生辰，可自托管 <code>serve.py</code>（或 Docker）打开局域网地址</span>';
+  else txt = '存在本机';
+  el.className = 'syncline ' + cls;
+  el.innerHTML = '<span class="dot"></span>' + txt
+    + (syncState === 'off' ? ' <span class="retry" onclick="syncPush()">重试</span>' : '');
+  if (msg) el.title = msg;
+}
+
+/** 命主 × 某日的关系（带缓存：tierOf 分组时同一天会被反复问） */
+function relationOf(prof, rec){
+  const k = prof.id + '|' + rec.gz;
+  let r = relCache.get(k);
+  if (r === undefined){
+    r = ML.dayRelation(prof, { gz: rec.gz, naYin: rec.nay });
+    relCache.set(k, r);
+  }
+  return r;
+}
+/** 当天对所选用事人的关系，取最差的一位 */
+function relOf(rec){
+  if (!rec || !rec.gz || !state.profs.length) return null;
+  let worst = null;
+  for (const p of activeProfs()){
+    const r = relationOf(p, rec);
+    if (!worst || r.score < worst.rel.score) worst = { prof: p, rel: r };
+  }
+  return worst;
+}
+function relOfProf(rec, p){
+  if (!rec || !rec.gz || !p) return null;
+  return relationOf(p, rec);
+}
+/** 名字沿用旧语义：当天是否与所选用事人相冲／相刑（硬排除项） */
+function isChong(rec){ const w = relOf(rec); return !!(w && w.rel.hard); }
+
+function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, c => (
+  { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c])); }
+
+function toggleProf(id){
+  const i = state.profs.indexOf(id);
+  if (i >= 0) state.profs.splice(i, 1); else state.profs.push(id);
+  saveJSON(SEL_KEY, state.profs);
+  renderChips(); render(); renderHot(); if (state.view === 'am') renderAm();
+  if (state.sel) showDetail(recOrNull(state.sel, 2));
+}
+function renderChips(){
+  const el = document.getElementById('profchips');
+  if (!el) return;
+  let h = PROFS.map(p => {
+    const on = state.profs.indexOf(p.id) >= 0;
+    const bazi = (profOf(p.id) || {}).pillars;
+    const tip = bazi ? '（' + bazi[2] + '日 · ' + ML.ZODIAC[ML.ZHI.indexOf(profOf(p.id).yearZhi)] + '）' : '';
+    return '<button class="chip' + (on ? ' on' : '') + '" onclick="toggleProf(\'' + p.id + '\')" title="'
+      + esc(p.name) + esc(tip) + '">' + esc(p.name) + '</button>';
+  }).join('');
+  if (!PROFS.length) h = '<span class="chiptip">还没填生辰 —</span>';
+  h += '<button class="chip add" onclick="setView(\'bz\')" title="添加用事人">＋</button>';
+  el.innerHTML = h;
+}
+// 把已存的选择读回来（要在首屏渲染前调用——showChart 里用了后面才声明的 const）
+function initProfs(){
+  const saved = loadJSON(SEL_KEY, null);
+  state.profs = Array.isArray(saved) ? saved.filter(id => PROFS.some(p => p.id === id)) : PROFS.map(p => p.id);
+  renderChips();
+}
+
+const WRAPS = { cal: 'calwrap', am: 'amwrap', dir: 'dirwrap', bz: 'bzwrap', rd: 'rdwrap', tool: 'toolwrap' };
+function setView(v){
+  state.view = v; saveView(v);
+  Object.keys(WRAPS).forEach(k => {
+    const tab = document.getElementById('tab' + k), wrap = document.getElementById(WRAPS[k]);
+    if (tab) tab.className = (k === v) ? 'on' : '';
+    if (!wrap) return;
+    if (k === 'cal') wrap.className = (v === 'cal') ? '' : 'off';
+    else wrap.className = (v === k) ? 'on' : '';
+  });
+  if (v === 'am') renderAm();
+  if (v === 'dir') renderDir();
+  if (v === 'tool'){ initJqYears(); renderJq(); renderFavs(); renderRemind(); initProfSelects(); }
+  if (v === 'bz'){ initBzDate(); paintSync(); }
+  if (v === 'rd'){ initRdDate(); renderRd(); }
+}
+function onDoor(){ state.door = document.getElementById('door').value; render(); if (state.view === 'am') renderAm(); }
+function setAmTitle(){
+  const tEl = document.getElementById('amtitle');
+  if (tEl) tEl.textContent = '宜「' + (state.item || DEFAULT_ITEM) + '」的吉日';
+}
+function onItem(){
+  state.item = document.getElementById('item').value;
+  setAmTitle();
+  render(); renderHot(); renderAm();
+}
+function initItems(){
+  const c = DATA.items;   // 全范围词频，gen_data.py 里已统计好（不含「诸事不宜」等整日断语）
+  const common = ['安门', '入宅', '移徙', '安床', '嫁娶', '开市', '交易', '出行', '动土', '修造', '上梁', '竖柱',
+    '作灶', '祭祀', '祈福', '开光', '安葬', '立碑', '破土', '拆卸', '栽种', '纳财', '订盟', '纳采', '求嗣',
+    '开渠', '扫舍', '会亲友', '进人口', '挂匾', '立券', '出火', '解除', '沐浴', '盖屋', '掘井', '修坟', '启钻'];
+  const rest = Object.keys(c).sort((a, b) => c[b] - c[a]).filter(x => common.indexOf(x) < 0);
+  const sel = document.getElementById('item');
+  common.filter(x => c[x]).concat(rest).forEach(x => {
+    const o = document.createElement('option');
+    o.value = x; o.textContent = x + '（' + c[x] + ' 天）';
+    sel.appendChild(o);
+  });
+  const want = state.item || DEFAULT_ITEM;
+  sel.value = want;
+  if (!sel.value) sel.value = sel.options[0] ? sel.options[0].value : want;   // 兜底：该事项本页无数据
+  state.item = sel.value;
+}
+function saveView(v){ try { localStorage.setItem('almanac-view', v); } catch(e){} }
+function step(n){
+  let m = state.m + n, y = state.y;
+  if (m < 0){ m = 11; y--; } if (m > 11){ m = 0; y++; }
+  state.y = y; state.m = m; render();
+}
+function goToday(){ const n = new Date(); state.y = n.getFullYear(); state.m = n.getMonth(); render(); showDetail(recOrNull(todayISO(), 2)); }
+function jump(){
+  const v = prompt('输入要跳转的日期，例如 2026-10-01');
+  if (!v) return;
+  const m = v.match(/^(\d{4})-(\d{1,2})(?:-(\d{1,2}))?/);
+  if (!m){ alert('格式不对，请写成 2026-10-01 这样'); return; }
+  state.y = +m[1]; state.m = +m[2]-1; render();
+  const key = m[3] ? iso(new Date(state.y, state.m, +m[3])) : '';
+  if (key && inRange(key)) showDetail(getRec(key, 2));
+}
+
+function render(){
+  document.getElementById('y').textContent = state.y;
+  document.getElementById('m').textContent = state.m + 1;
+  const grid = document.getElementById('grid');
+  const first = new Date(state.y, state.m, 1);
+  const startPad = first.getDay();
+  const daysInMon = new Date(state.y, state.m + 1, 0).getDate();
+  const tISO = todayISO();
+  const item = state.item || DEFAULT_ITEM;
+  const narrow = window.innerWidth <= 560;   // 循环外读一次，避免每格都查布局
+  let html = '';
+  // 上月补位
+  const prevDays = new Date(state.y, state.m, 0).getDate();
+  for (let i = startPad - 1; i >= 0; i--){
+    html += '<div class="cell out"><div class="hd"><span class="dn">'+(prevDays-i)+'</span></div></div>';
+  }
+  for (let d = 1; d <= daysInMon; d++){
+    const dt = new Date(state.y, state.m, d);
+    const key = iso(dt);
+    const rec = recOrNull(key, 0);
+    const wk = dt.getDay();
+    const cls = ['cell'];
+    const hit = !!rec && rec.yi.some(x => x.indexOf(item) >= 0);
+    if (wk === 0 || wk === 6) cls.push('we');
+    if (key === tISO) cls.push('today');
+    if (state.sel === key) cls.push('sel');
+    if (hit) cls.push('am');
+    if (isChong(rec)) cls.push('chonghit');
+    let lunarTxt;
+    if (!rec) lunarTxt = '';
+    else if (narrow) lunarTxt = (rec.ld === '初一') ? (rec.lm + '初一') : rec.ld;   // 手机：格子窄，不重复月份
+    else lunarTxt = '<span class="lun-pre">农历</span>' + rec.lm + rec.ld;
+    let lunarCls = 'lunar';
+    if (rec && rec.jq){ lunarTxt = rec.jq; lunarCls += ' jq'; }
+    else if (rec && rec.fest && rec.fest.length && (!narrow || rec.fest[0].length <= 5)){
+      lunarTxt = rec.fest[0];
+      lunarCls += ' fest';
+    }
+    let mark = '';
+    if (rec){
+      mark = '<span class="dao'+(rec.ty === '黑道' ? ' hei' : '')+'">'+rec.ty+'</span>'
+        + '<span class="tsn">·'+rec.ts+'</span><span class="zxn">·'+rec.zx+'日</span>';
+    }
+    html += '<div class="'+cls.join(' ')+'" onclick="pick(\''+key+'\')">'
+      + (hit ? '<div class="badge">' + item + '</div>' : '')
+      + '<div class="hd"><span class="dn">'+d+'</span>'
+      + (rec && rec.hd ? '<span class="hb'+(rec.hd.work?' ban':'')+'" title="'+(rec.hd.work?'补班':'放假')+'">'+(rec.hd.work?'班':'休')+'</span>' : '')
+      + (isChong(rec) ? '<span class="cx">冲'+rec.chong+'</span>' : '')
+      + (isFav(key) ? '<span class="star">★</span>' : '')+'</div>'
+      + '<div class="'+lunarCls+'">'+lunarTxt+'</div>'
+      + '<div class="mark">'+mark+'</div></div>';
+  }
+  const rest = (7 - (startPad + daysInMon) % 7) % 7;
+  for (let i = 1; i <= rest; i++){
+    html += '<div class="cell out"><div class="hd"><span class="dn">'+i+'</span></div></div>';
+  }
+  grid.innerHTML = html;
+  const legEl = document.getElementById('legenditem');
+  if (legEl) legEl.textContent = item;
+  const hint = document.getElementById('rangehint');
+  const hasData = inRange(iso(new Date(state.y, state.m, 1))) || inRange(iso(new Date(state.y, state.m, daysInMon)));
+  if (hasData){ hint.style.display = 'none'; }
+  else {
+    hint.style.display = 'block';
+    hint.textContent = '这个月份不在收录范围内：本页收录 ' + DATA.start + ' 至 ' + DATA.end + '。';
+  }
+  // 放假安排：库里的表只到 2026，之后的年份要自己往 holidays.json 里补。
+  // 没有数据就说没有数据——不能让人误以为「那天不放假」。
+  // 2002 以前不提：那会儿还没有这套调休安排，不是「缺数据」。
+  const hh = document.getElementById('holhint');
+  if (hh){
+    if (state.y < HOL_FIRST_YEAR || holidayYearKnown(state.y)){
+      hh.style.display = 'none';
+      hh.textContent = '';
+    } else {
+      hh.style.display = 'block';
+      hh.innerHTML = '<b>' + state.y + '</b> 年的放假与调休安排还没有数据'
+        + '（国务院一般头一年 11 月前后公布）。补的办法见 <code>holidays.json</code>。';
+    }
+  }
+}
+function renderHot(){
+  const t = todayISO();
+  const item = state.item || DEFAULT_ITEM;
+  const from = inRange(t) ? t : MIN_ISO;
+  // 只看未来一年：这里要的是「最近三个」，没必要扫全部
+  const win = [];
+  for (let i = 0; i < 366; i++){
+    const key = isoOf(msOf(from) + i * DAY_MS);
+    if (!inRange(key)) break;
+    const r = getRec(key, 0);
+    if (r.yi.some(x => x.indexOf(item) >= 0)) win.push(r);
+  }
+  const good = win.filter(r => tierOf(r) <= 2 && !isChong(r));
+  const pick3 = (good.length ? good : win).slice(0, 3);
+  const box = document.getElementById('hotbar');
+  if (!pick3.length){ box.innerHTML = ''; return; }
+  const items = pick3.map(r => {
+    const dt = new Date(r.d + 'T00:00:00');
+    const away = daysBetween(t, r.d);
+    const best = tierOf(r) === 1 ? '上吉' : (tierOf(r) === 2 ? '吉日' : '可用');
+    return '<span class="hot" onclick="setView(\'am\')">' + (dt.getMonth() + 1) + '月' + dt.getDate() + '日'
+      + '<em>' + (away === 0 ? '今天' : away + '天后') + '·' + best + '</em></span>';
+  }).join('');
+  box.innerHTML = '<b>要找「' + item + '」的日子？</b>按吉度排，最近三个：' + items
+    + '<button class="txt" onclick="setView(\'am\')">看全部 ›</button>';
+}
+function pick(key){
+  state.sel = key; render(); showDetail(recOrNull(key, 2));
+  if (window.innerWidth <= 980){
+    const el = document.getElementById('detail');
+    if (el && el.scrollIntoView) el.scrollIntoView({behavior:'smooth', block:'start'});
+  }
+}
+
+function showDetail(rec){
+  const el = document.getElementById('detail');
+  if (!rec){ el.innerHTML = '<div class="empty">这天不在数据范围内。</div>'; return; }
+  const dt = new Date(rec.d + 'T00:00:00');
+  const item = state.item || DEFAULT_ITEM;
+  const am = rec.yi.some(x => x.indexOf(item) >= 0);
+  const chong = isChong(rec);
+  const shaDoor = state.door && rec.sha === state.door;
+  // 放假/补班：名字和节日重了（国庆节既节日又是假期名）就只显示「放假/补班」两个字
+  let holTxt = '';
+  if (rec.hd){
+    const dup = rec.fest && rec.fest.indexOf(rec.hd.n) >= 0;
+    holTxt = '　<b style="color:' + (rec.hd.work ? '#8b8272' : '#a8322d') + '">'
+      + (dup ? '' : esc(rec.hd.n) + '　') + (rec.hd.work ? '补班' : '放假') + '</b>';
+  }
+  let h = '<h2>'+dt.getFullYear()+' 年 '+(dt.getMonth()+1)+' 月 '+dt.getDate()+' 日</h2>'
+    + '<div class="sub">'+WK[dt.getDay()]+'　'+rec.lm+rec.ld+'　'+rec.gz+'日'+(rec.jq ? '　'+rec.jq : '')
+    + ((rec.fest && rec.fest.length) ? '　' + rec.fest.join('、') : '')
+    + holTxt + '</div>';
+  if (am) h += '<div style="background:#fdf2d8;border:1px solid #e8d9a8;border-radius:3px;padding:8px 10px;font-size:13.5px;margin-bottom:12px">当日宜<b>'+item+'</b>'+(rec.ty === '黄道' ? '，且为黄道日' : '，但为黑道日（可作次选）')+'</div>';
+  if (chong) h += '<div style="background:#fdf4f2;border:1px solid #e6d3cf;border-radius:3px;padding:8px 10px;font-size:13.5px;margin-bottom:12px;color:#a8322d">'
+    + '当日' + esc((relOf(rec) || { rel: { notes: [] } }).rel.notes.filter(x => /^(chong|xing)/.test(x.k)).map(x => x.t).join('；'))
+    + '——与本命相冲／相刑，传统上宜避开。</div>';
+  if (shaDoor) h += '<div style="background:#fdf4f2;border:1px solid #e6d3cf;border-radius:3px;padding:8px 10px;font-size:13.5px;margin-bottom:12px;color:#a8322d">当日煞'+rec.sha+'，与你所选门朝向相同，传统上宜避开。</div>';
+
+  h += '<div class="sect"><h3>宜　忌</h3><div class="yiji">'
+    + '<div><span class="lab y">宜</span>'+(rec.yi.length ? yiSpans(rec.yi) : '—')+'</div>'
+    + '<div style="margin-top:6px"><span class="lab j">忌</span>'+(rec.ji.length ? yiSpans(rec.ji) : '—')+'</div>'
+    + '</div><div id="wordbox">（带虚线的词可以点，看它是什么意思）</div></div>';
+
+  // 与各用事人的关系
+  if (state.profs.length){
+    h += '<div class="sect"><h3>与本命的关系</h3>';
+    activeProfs().forEach(p => {
+      const r = relOfProf(rec, p);
+      const cls = r.hard ? 'bad' : r.level === 'good' ? 'good' : '';
+      h += '<div class="relrow ' + cls + '"><b>' + esc(p.name) + '</b>'
+        + '<span class="sc">' + (r.score > 0 ? '+' : '') + r.score + '</span>'
+        + '<div class="rnotes">' + (r.notes.length ? r.notes.map(x => x.t).join('；') : '与本命无明显关系') + '</div></div>';
+    });
+    h += '<div style="color:#8b8272;font-size:11.5px;margin-top:6px">分数是「日支与本命年支／日支的刑冲合害」＋「日干对日主的十神」＋「当日神煞」的加权和，权重见源码 <code>ML.RULES</code>，可按自己的用法改。</div></div>';
+  }
+
+  h += '<div class="sect"><h3>当日概要</h3><dl class="kv">'
+    + '<dt>值日天神</dt><dd>'+rec.ts+'（'+rec.ty+'日）</dd>'
+    + '<dt>建除十二神</dt><dd>'+rec.zx+'日</dd>'
+    + '<dt>二十八宿</dt><dd>'+rec.xiu+(rec.xl ? '（'+rec.xl+'）' : '')+'</dd>'
+    + '<dt>冲煞</dt><dd>冲'+rec.chong+'　煞'+rec.sha+'</dd>'
+    + '<dt>日干支</dt><dd>'+rec.gz+'　纳音'+rec.nay+'</dd>'
+    + '<dt>旬空</dt><dd>'+rec.xun+'</dd>'
+    + '<dt>九星</dt><dd>年'+rec.yn+'　月'+rec.mn+'　日'+rec.jx+'</dd>'
+    + '<dt>月相</dt><dd>'+rec.yx+'</dd>'
+    + '<dt>六曜</dt><dd>'+rec.ly+'</dd>'
+    + '<dt>节气</dt><dd>'+(rec.jq || '—')+'　物候'+rec.wh+'</dd>'
+    + (rec.hd ? '<dt>'+(rec.hd.work ? '补班' : '放假')+'</dt><dd>' + esc(rec.hd.n)
+        + (rec.hd.work ? '　调休上班（这天是周末但要上班）' : '　法定假日') + '</dd>'
+      : (dt.getFullYear() >= HOL_FIRST_YEAR && !holidayYearKnown(dt.getFullYear())
+          ? '<dt>放假</dt><dd style="color:#8b8272">该年的安排还没有数据</dd>' : ''))
+    + '<dt>彭祖百忌</dt><dd>'+rec.pg+'</dd>'
+    + '</dl></div>';
+
+  h += '<div class="sect"><h3>当日方位</h3><dl class="kv">'
+    + '<dt>喜神</dt><dd>'+rec.xi+'</dd>'
+    + '<dt>财神</dt><dd>'+rec.cai+'</dd>'
+    + '<dt>福神</dt><dd>'+rec.fu+'</dd>'
+    + '<dt>阳贵神</dt><dd>'+rec.yg+'</dd>'
+    + '<dt>阴贵神</dt><dd>'+rec.yin+'</dd>'
+    + '<dt>胎神</dt><dd>'+rec.tai+'</dd>'
+    + '<dt>太岁方</dt><dd>'+rec.tsui+'</dd>'
+    + '</dl></div>';
+
+  if (rec.jishi.length){
+    h += '<div class="sect"><h3>吉时</h3><div class="hours">';
+    ZHI.forEach(z => {
+      const ji = rec.jishi.indexOf(z) >= 0;
+      h += '<div class="hour'+(ji ? ' ji' : '')+'"><b>'+z+'</b><span>'+ZHI_T[z]+'</span></div>';
+    });
+    h += '</div><div style="font-size:11.5px;color:#8b8272;margin-top:7px">金色为当天吉时（'+rec.jishi.join('、')+'时）</div></div>';
+  }
+  h += '<div class="sect"><h3>吉神</h3><div class="tags good">'+rec.js.map(x => '<span>'+x+'</span>').join('')+'</div></div>';
+  h += '<div class="sect"><h3>凶煞</h3><div class="tags bad">'+rec.xs.map(x => '<span>'+x+'</span>').join('')+'</div></div>';
+  h += '<div class="sect" style="color:#8b8272;font-size:11.5px;line-height:1.9">宜忌为传统择吉铺注，各家通书底本与取舍不同；农历、干支、值神、建除、宿、冲煞各家一致。定日子以通胜原书为准。</div>';
+  h += '<button class="favbtn' + (isFav(rec.d) ? ' on' : '') + '" onclick="toggleFav(\'' + rec.d + '\')">'
+    + (isFav(rec.d) ? '★ 已标记（点一下取消）' : '☆ 标记这一天') + '</button>';
+  el.innerHTML = h;
+  el.scrollTop = 0;
+}
+
+function tierOf(r){
+  if (isChong(r)) return 4;
+  const lv = (r.lv === undefined ? 1 : r.lv);
+  if (lv >= 2) return 4;
+  if (lv === 0) return 1;
+  return r.ty === '黄道' ? 2 : 3;
+}
+const LV_NAME = {0:'从宜不从忌', 1:'从宜亦从忌', 2:'从忌不从宜', 3:'诸事皆忌'};
+const TIER_NAME = {1:'① 上吉', 2:'② 吉日', 3:'③ 可用', 4:'△ 不建议'};
+const TIER_SHORT = {1:'上吉', 2:'吉日', 3:'可用', 4:'不建议'};
+const TIER_DESC = {
+  1:'宜忌等第「从宜不从忌」——当天吉神压过凶煞，办喜事最顺，能等就等这几天。',
+  2:'宜忌等第「从宜亦从忌」，且当天是黄道日（青龙／明堂／金匮／天德／玉堂／司命）。',
+  3:'宜忌等第「从宜亦从忌」，当天为黑道日；可以做，只是不如上面两档。',
+  4:'宜忌等第「从忌不从宜」，或当天干支与本命相冲／相刑，建议避开。'
+};
+function tierClass(t){ return t === 1 ? 't1' : t === 2 ? 't2' : t === 3 ? 't3' : 't4'; }
+function setTier(n){
+  state.tier = n;
+  document.querySelectorAll('.tb-tier').forEach(b => b.className = 'tbtn tb-tier' + (b.dataset.t === String(n) ? ' on' : ''));
+  renderAm();
+}
+function setWin(n){
+  state.win = n;
+  document.querySelectorAll('.tb-win').forEach(b => b.className = 'tbtn tb-win' + (b.dataset.w === String(n) ? ' on' : ''));
+  renderAm();
+}
+const HEAVY = ['月破', '岁破', '四离', '四绝', '受死', '往亡', '四废', '月厌', '土府', '地火', '天火', '大耗'];
+function hasHeavy(r){ return HEAVY.some(w => r.xs.indexOf(w) >= 0); }
+const AM_SPAN = 1096;   // 「时间范围：全部」= 往后扫三年
+function renderAm(){
+  const t = todayISO();
+  const item = state.item || DEFAULT_ITEM;
+  const hide = document.getElementById('hideChong').checked;
+  const hideHeavy = document.getElementById('hideHeavy').checked;
+  const from = inRange(t) ? t : MIN_ISO;
+  const span = state.win ? state.win : AM_SPAN;
+
+  // 第一遍只算 level 0（宜/冲/等第，最省），把范围缩到候选；
+  // 「吉时」那批贵字段留给第二遍，只对候选补算。
+  const cand = [];
+  for (let i = 0; i < span; i++){
+    const key = isoOf(msOf(from) + i * DAY_MS);
+    if (!inRange(key)) break;
+    const r = getRec(key, 0);
+    if (!r.yi.some(x => x.indexOf(item) >= 0)) continue;
+    if (hide && isChong(r)) continue;
+    if (state.tier && tierOf(r) !== state.tier) continue;
+    cand.push(key);
+  }
+  let list = cand.map(k => getRec(k, 1));
+  if (hideHeavy) list = list.filter(r => !hasHeavy(r));
+  let h = '', shown = 0;
+  [1, 2, 3, 4].forEach(tier => {
+    const arr = list.filter(r => tierOf(r) === tier);
+    if (!arr.length) return;
+    shown += arr.length;
+    h += '<div class="tierblock"><div class="tt ' + tierClass(tier) + '">' + TIER_NAME[tier]
+       + '<em>' + arr.length + ' 天</em><span>' + TIER_DESC[tier] + '</span></div>';
+    const groups = {};
+    arr.forEach(r => { const k = r.d.slice(0, 7); (groups[k] = groups[k] || []).push(r); });
+    Object.keys(groups).sort().forEach(k => {
+      const a2 = groups[k].slice().sort((x, y) => x.d.localeCompare(y.d));
+      h += '<div class="mt2">' + k.split('-')[0] + ' 年 ' + parseInt(k.split('-')[1]) + ' 月　' + a2.length + ' 天</div><div class="days">';
+      a2.forEach(r => {
+        const dt = new Date(r.d + 'T00:00:00');
+        const rel = relOf(r);
+        const chong = isChong(r);
+        const shaDoor = state.door && r.sha === state.door;
+        const away = daysBetween(t, r.d);
+        const why = [];
+        why.push('等第「' + (r.lv === undefined ? '未列' : LV_NAME[r.lv]) + '」');
+        why.push(r.ty + '·' + r.ts);
+        why.push(r.zx + '日');
+        if (r.de) why.push('德日');
+        // 与本命的关系（去掉「平」和纳音这类噪音，只留有话可说的）
+        const rn = rel ? rel.rel.notes.filter(x => x.k !== 'ping' && x.k !== 'naYin') : [];
+        const hard = rel ? rel.rel.notes.filter(x => /^(chong|xing)/.test(x.k)) : [];
+        h += '<div class="day' + (tier === 1 ? ' top' : '') + '">'
+          + '<div class="st ' + tierClass(tier) + '">' + TIER_SHORT[tier] + '</div>'
+          + '<div class="d1"><b>' + (dt.getMonth() + 1) + '/' + dt.getDate() + '</b><span class="wk">' + WK[dt.getDay()] + '</span>'
+          + '<span class="cd">' + (away === 0 ? '就是今天' : away + ' 天后') + '</span></div>'
+          + '<div class="d2">农历' + r.lm + r.ld + '　' + r.gz + '日　' + r.xiu + '</div>'
+          + '<div class="d3"><span class="k">依据</span> ' + why.join('　')
+          + (rn.length ? '<br><span class="k">本命</span> ' + rn.map(x => x.t).join('；') : '')
+          + '<br><span class="k">冲煞</span> 冲' + r.chong + '　煞' + r.sha
+          + '<br><span class="k">吉时</span> ' + (r.jishi.length ? r.jishi.join('、') + '时' : '—') + '</div>'
+          + (rel && rel.rel.hard ? '<div class="warn">' + esc(rel.prof.name) + '：' + hard.map(x => x.t).join('；') + '，宜避开</div>' : '')
+          + (shaDoor ? '<div class="warn">煞' + r.sha + '，与门朝向相同，宜避开</div>' : '')
+          + (!chong && !shaDoor && tier === 1 ? '<div class="ok">' + (state.profs.length ? '与所选用事人均无刑冲，' : '') + '优先考虑</div>' : '')
+          + '</div>';
+      });
+      h += '</div>';
+    });
+    h += '</div>';
+  });
+  document.getElementById('amlist').innerHTML = h || '<div class="empty">没有符合条件的吉日。</div>';
+  const names = activeProfs().map(p => p.name).join('、');
+  document.getElementById('amcount').textContent = '共 ' + shown + ' 天'
+    + (state.win ? '（限未来 ' + state.win + ' 天内）' : '（未来三年内）')
+    + (hide && names ? '，已排除与' + names + '本命相冲的日子' : '');
+  document.getElementById('hideChong').disabled = !state.profs.length;
+  document.getElementById('amrange').textContent = '本列表扫描未来三年；历法数据收录 ' + DATA.start + ' 至 ' + DATA.end
+    + '　分档依据：《协纪辨方书》宜忌等第（cnlunar 港式口径）＋黄道黑道日'
+    + (state.profs.length ? '，再排除与所选用事人（' + names + '）年命／本命相冲相刑的日子' : '（尚未选用事人，仅按通用宜忌分档）')
+    + '。农历、干支、值神、建除、宿、冲煞各家一致；宜忌铺注各书有别，以通胜原书为准。';
+}
+
+// —— 坐向测算 ——
+const SHANS = ['子','癸','丑','艮','寅','甲','卯','乙','辰','巽','巳','丙','午','丁','未','坤','申','庚','酉','辛','戌','乾','亥','壬'];
+const SHAN_DIR = {子:'正北',癸:'北偏东',丑:'东北偏北',艮:'东北',寅:'东北偏东',甲:'东偏北',卯:'正东',乙:'东偏南',
+  辰:'东南偏东',巽:'东南',巳:'东南偏南',丙:'南偏东',午:'正南',丁:'南偏西',未:'西南偏南',坤:'西南',
+  申:'西南偏西',庚:'西偏南',酉:'正西',辛:'西偏北',戌:'西北偏西',乾:'西北',亥:'西北偏北',壬:'北偏西'};
+const DIR4 = ['北', '东', '南', '西'];
+function shanOf(deg){
+  const d = ((deg % 360) + 360) % 360;
+  const i = Math.floor((((d + 7.5) % 360) + 360) % 360 / 15) % 24;
+  const d4 = DIR4[Math.round(d / 90) % 4];
+  return { shan: SHANS[i], idx: i, dir: SHAN_DIR[SHANS[i]], d4: d4, deg: Math.round(d) };
+}
+function calcDir(){
+  const raw = parseFloat(document.getElementById('deg').value);
+  const box = document.getElementById('dirout');
+  if (isNaN(raw)){ box.innerHTML = ''; renderDir(); return; }
+  const xiang = shanOf(raw);
+  const zuo = shanOf(raw + 180);
+  const nearEdge = (() => { const r = (((raw + 7.5) % 360) + 360) % 360 % 15; return r < 3 || r > 12; })();
+  box.className = 'dirout' + (nearEdge ? ' warn' : '');
+  box.innerHTML = '<div class="big">门向：<b>' + xiang.shan + '</b>（' + xiang.dir + '，约 ' + xiang.deg + '°）'
+    + '　坐：<b>' + zuo.shan + '</b>（' + zuo.dir + '）</div>'
+    + '<div class="sub">合称：<b>坐' + zuo.shan + '向' + xiang.shan + '</b>（坐' + zuo.dir + '、门朝' + xiang.dir + '）'
+    + '<br>在顶部「门朝向」里选：<b>' + xiang.d4 + '</b>　——「煞' + xiang.d4 + '」的日子页面会提醒避开。'
+    + (nearEdge ? '<br><span style="color:#a8322d">读数很接近两个方位的分界（15°交界），这种房子交给师傅定更稳，本页对煞方的提醒两种都适用。</span>' : '')
+    + '</div>';
+  renderDir(true);
+}
+function renderDir(keep){
+  const tb = document.getElementById('shantable');
+  const raw = parseFloat(document.getElementById('deg').value);
+  const hit = isNaN(raw) ? -1 : shanOf(raw).idx, hit2 = isNaN(raw) ? -1 : shanOf(raw + 180).idx;
+  let h = '';
+  SHANS.forEach((s, i) => {
+    const start = (i * 15 + 352.5) % 360;
+    h += '<div class="' + (i === hit ? 'hit' : '') + '"><b>' + s + '</b>' + start.toFixed(1) + '°'
+       + (i === hit ? '　<em style="font-style:normal">向</em>' : '') + (i === hit2 ? '　<em style="font-style:normal">坐</em>' : '') + '</div>';
+  });
+  tb.innerHTML = h;
+}
+function applyDoor(){
+  const raw = parseFloat(document.getElementById('deg').value);
+  if (isNaN(raw)){ alert('先填一个指南针读数，例如 175'); return; }
+  const d4 = shanOf(raw).d4;
+  state.door = d4;
+  const sel = document.getElementById('door');
+  sel.value = d4;
+  setView('am');
+}
+
+// —— 宜忌词条释义 ——
+const WORDS = {
+  '祭祀':'祭拜祖先、神明', '祈福':'求神许愿、祈求福气', '求嗣':'求子', '开光':'神像或新物件点睛启用',
+  '出行':'出门远行、外出旅游', '移徙':'搬家——把家具物品搬过去', '入宅':'新居入伙——正式住进去办仪式',
+  '安床':'安置新床、调整床位', '嫁娶':'举行结婚典礼', '纳采':'男方向女方提亲、送彩礼（订婚）',
+  '订盟':'订婚、结拜之盟', '冠笄':'成年礼（男加冠、女加笄）', '开市':'开业开张、恢复营业',
+  '交易':'买卖成交、谈成生意', '立券':'签订契约、立字据合同', '纳财':'进财、收账收货',
+  '开仓':'打开仓库出货', '出货财':'发货、放贷放账', '动土':'开始挖土施工（阳宅起基）',
+  '破土':'阴宅开穴，或开山挖土', '修造':'修建、装修房屋', '起基':'打地基、开基',
+  '竖柱':'立柱子', '上梁':'安装屋顶大梁', '盖屋':'加盖屋顶、封顶', '安门':'安装门框门扇',
+  '作灶':'砌灶、安灶、改灶位', '拆卸':'拆除建筑物、拆旧', '修坟':'修理坟墓',
+  '安葬':'下葬', '启钻':'起金迁葬（开旧坟）', '立碑':'竖立墓碑', '谢土':'工程完工答谢土地神',
+  '解除':'禳解灾厄、打扫除晦', '沐浴':'洗澡净身', '剃头':'理发', '整手足甲':'剪指甲',
+  '栽种':'种植作物、花草树木', '牧养':'饲养牲畜', '纳畜':'买进牲畜', '开渠':'开挖水渠',
+  '掘井':'挖井取水', '平治道涂':'修整道路', '塞穴':'填补洞穴空隙', '补垣':'修补墙垣',
+  '会亲友':'聚会访友', '进人口':'收养子女或雇佣工人', '裁衣':'裁剪制衣', '经络':'织布、织造开工',
+  '求医疗病':'看病、治疗、动手术', '斋醮':'道教设坛做法事', '出火':'移动神位、迁火',
+  '挂匾':'悬挂招牌匾额', '造畜稠':'建造牲畜棚圈', '合寿木':'制作棺木', '伐木':'砍伐树木',
+  '捕捉':'捕猎、捕捉禽兽', '畋猎':'打猎', '取鱼':'捕鱼捞鱼', '教牛马':'调教驯养牛马',
+  '移柩':'移动棺柩', '入殓':'将遗体入棺', '成服':'丧礼穿孝服', '除服':'丧期满脱孝服',
+  '启攒':'同启钻，迁坟起骨', '竖柱上梁':'立柱、上梁（房屋骨架）', '修置产室':'修整产业房舍',
+  '开生坟':'预先营造寿坟', '作厕':'建厕所', '筑堤防':'修筑堤坝', '苫盖':'搭盖遮盖物',
+  '裁制':'剪裁缝制',
+  // —— 营造类 ——
+  '作梁':'制作房屋大梁', '架马':'木工搭马架开工，造屋前的准备工序', '开柱眼':'在柱身上开凿榫眼',
+  '定磉':'安放柱础（磉＝柱子下的石墩）', '合脊':'安装屋顶正脊', '修饰垣墙':'整修粉饰墙壁',
+  '坏垣':'拆除墙垣', '破屋':'拆除旧屋', '修门':'修理门扇门框', '筑堤':'修筑堤坝',
+  '造桥':'修建桥梁', '造仓':'建造粮仓仓库', '造车器':'制造车辆车厢', '造庙':'建造庙宇',
+  '造船':'建造船只', '开厕':'建造厕所', '开池':'开掘池塘水池', '放水':'放水入田、蓄水排水',
+  '安机械':'安装机器设备（厂房车间）', '置产':'购置产业、田产房产',
+  // —— 婚育礼俗类 ——
+  '问名':'婚仪六礼之一，男方向女方问姓名生辰', '纳婿':'招女婿入赘', '合帐':'制作悬挂蚊帐、新床挂帐',
+  '归宁':'已婚女子回娘家省亲', '分居':'分家另居', '入学':'入学读书、拜师求学',
+  '习艺':'学习技艺、拜师学艺',
+  // —— 医药身体类 ——
+  '求医':'求诊就医、请医生', '治病':'治疗疾病、就医诊治', '探病':'探视病人',
+  '针灸':'以针灸治疗', '理发':'剪发、修整发型（同「剃头」）',
+  // —— 祭祀法事类 ——
+  '安香':'安奉香火、安置神位香炉', '塑绘':'雕塑神像并彩绘', '雕刻':'雕刻制作器物或神像',
+  '普渡':'普度法会，祭奠超度孤魂',
+  // —— 农渔牧杂事类 ——
+  '取渔':'捕鱼捞鱼（同「取鱼」）', '结网':'编织渔网绳网', '割蜜':'采割蜂蜜', '断蚁':'清除蚁患',
+  '安碓磑':'安装舂米石臼与石磨（碓＝舂米器，磑＝石磨）', '扫舍':'打扫清理房舍',
+  // —— 出行诉讼类 ——
+  '乘船':'乘船渡水出行', '赴任':'上任就职、赴任所', '词讼':'打官司、提起诉讼',
+  '行丧':'办理丧事、出殡送葬', '雇佣':'雇请工人、雇工',
+  '归岫':'罕用条目，一般解作归入山穴（多与丧葬相关），各家通书用法不一'
+};
+function yiSpans(arr){
+  return arr.map(w => WORDS[w] ? '<span class="w" onclick="showWord(\'' + w + '\')">' + w + '</span>' : w).join('　');
+}
+function showWord(w){
+  const el = document.getElementById('wordbox');
+  if (el) el.innerHTML = '<b>' + w + '</b>：' + WORDS[w];
+}
+
+// —— 收藏的日子 ——
+// 除了「收藏了哪些天」，还记一份「每天最后一次动过的时间」（favStamps）。
+// 取消收藏也更新时间戳，所以「取消」这件事才传得到别的设备上——不然在手机上
+// 取消掉的日子，会被电脑上那份旧记录重新点亮。服务端就是靠这个逐天比新旧的。
+function getFavs(){ try { return JSON.parse(localStorage.getItem('almanac-favs') || '[]'); } catch(e){ return []; } }
+function setFavs(f){ try { localStorage.setItem('almanac-favs', JSON.stringify(f)); } catch(e){} }
+function getFavStamps(){
+  const o = loadJSON('almanac-favs-t', {});
+  return (o && typeof o === 'object' && !Array.isArray(o)) ? o : {};
+}
+function saveFavStamps(o){ saveJSON('almanac-favs-t', o); }
+function isFav(d){ return getFavs().indexOf(d) >= 0; }
+function toggleFav(d){
+  let f = getFavs();
+  if (f.indexOf(d) >= 0) f = f.filter(x => x !== d); else f.push(d);
+  setFavs(f);
+  const st = getFavStamps(); st[d] = Date.now(); saveFavStamps(st);   // 收和取消都记时间
+  render(); showDetail(recOrNull(d, 2)); renderFavs(); renderRemind();
+  syncPush();
+}
+function renderFavs(){
+  const el = document.getElementById('favlist');
+  if (!el) return;
+  const f = getFavs().sort();
+  el.innerHTML = f.length ? f.map(d => {
+    const r = recOrNull(d, 0);
+    return '<div>★ ' + d + (r ? '　农历' + r.lm + r.ld + '　' + r.gz + '日　' + r.ty + '·' + r.ts
+      + '　' + (r.yi[0] ? '宜' + r.yi.slice(0, 3).join('、') : '') + '　<a href="#" onclick="jumpTo(\'' + d + '\');return false" style="color:#a8322d">看这天 ›</a>' : '') + '</div>';
+  }).join('') : '<div style="color:#8b8272">还没有标记的日子。在月历里点开某天，点下面的「☆ 标记这一天」。</div>';
+}
+function jumpTo(d){
+  const dt = new Date(d + 'T00:00:00');
+  state.y = dt.getFullYear(); state.m = dt.getMonth(); state.sel = d;
+  setView('cal'); render(); showDetail(recOrNull(d, 2));
+}
+
+// —— 八字排盘 ——
+// ══════════════════════════════════════════════════════════════════════
+//  命主：录入 · 排盘 · 大运流年 · 神煞
+// ══════════════════════════════════════════════════════════════════════
+const PILLAR_NAME = ['年柱', '月柱', '日柱', '时柱'];
+const ssCls = s => ML.SS_JI[s] ? 'ss-ji' : (ML.SS_XIONG[s] ? 'ss-xiong' : '');
+const clamp = (s, n) => String(s).length > n ? String(s).slice(0, n) + '…' : String(s);
+
+function initBzDate(){
+  const el = document.getElementById('by');
+  if (el && !el.value) el.value = '1990-01-01';
+  renderProfList();
+  if (PROFS.length) showChart(state.profs[0] || PROFS[0].id);
+}
+function newId(){ return 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+
+function saveProfile(){
+  const hint = document.getElementById('bzhint');
+  const d = document.getElementById('by').value;
+  if (!d){ hint.textContent = '请先选出生日期'; return; }
+  const rec = {
+    id: state.editing || newId(),
+    name: (document.getElementById('pname').value || '').trim() || '本人',
+    date: d,
+    time: document.getElementById('bt').value || '12:00',
+    gender: +document.getElementById('psex').value
+  };
+  if (!ML.buildProfile(rec)){ hint.textContent = '这条生辰算不出来，检查下日期'; return; }
+  stamp(rec);                       // 同步靠这个时间戳决定谁新
+  const i = PROFS.findIndex(p => p.id === rec.id);
+  if (i >= 0) PROFS[i] = rec; else PROFS.push(rec);
+  if (state.profs.indexOf(rec.id) < 0) state.profs.push(rec.id);
+  state.editing = null;
+  hint.textContent = '';
+  saveProfs();
+  saveJSON(SEL_KEY, state.profs);
+  render(); renderHot(); if (state.view === 'am') renderAm();
+  if (state.sel) showDetail(recOrNull(state.sel, 2));   // 详情面板也要跟着刷新
+  renderProfList();
+  showChart(rec.id);
+  syncPush();
+}
+function editProfile(id){
+  const p = PROFS.find(x => x.id === id); if (!p) return;
+  document.getElementById('pname').value = p.name;
+  document.getElementById('by').value = p.date;
+  document.getElementById('bt').value = p.time;
+  document.getElementById('psex').value = String(p.gender);
+  state.editing = id;
+  document.getElementById('bzhint').textContent = '正在修改「' + p.name + '」，改完点保存';
+  document.getElementById('bzwrap').scrollIntoView({ behavior:'smooth', block:'start' });
+}
+function delProfile(id){
+  const i = PROFS.findIndex(x => x.id === id); if (i < 0) return;
+  const nm = PROFS[i].name;
+  if (!confirm('删掉「' + nm + '」的生辰？')) return;
+  PROFS.splice(i, 1);
+  state.profs = state.profs.filter(x => x !== id);
+  if (state.editing === id) state.editing = null;
+  const tb = tombstones(); tb[id] = Date.now(); saveTombstones(tb);   // 记墓碑，别的设备才知道是删了
+  saveProfs();
+  saveJSON(SEL_KEY, state.profs);
+  render(); renderHot(); if (state.view === 'am') renderAm();
+  renderProfList();
+  document.getElementById('baziout').innerHTML = PROFS.length ? '' : '<div class="empty">还没有用事人</div>';
+  if (PROFS.length) showChart(state.profs[0] || PROFS[0].id);
+  syncPush();
+}
+function renderProfList(){
+  const el = document.getElementById('plist'); if (!el) return;
+  if (!PROFS.length){ el.innerHTML = ''; return; }
+  el.innerHTML = PROFS.map(p => {
+    const used = state.profs.indexOf(p.id) >= 0;
+    return '<span class="pcard' + (used ? ' on' : '') + '">'
+      + '<b>' + esc(p.name) + '</b>'
+      + '<em>' + esc(p.date) + ' ' + esc(p.time) + ' ' + (p.gender ? '男' : '女') + '</em>'
+      + '<button class="mini" onclick="toggleProf(\'' + p.id + '\')" title="是否参与择日筛选">' + (used ? '✓ 参与' : '未选') + '</button>'
+      + '<button class="mini" onclick="showChart(\'' + p.id + '\')">看</button>'
+      + '<button class="mini" onclick="editProfile(\'' + p.id + '\')">改</button>'
+      + '<button class="mini del" onclick="delProfile(\'' + p.id + '\')">删</button>'
+      + '</span>';
+  }).join('');
+}
+
+/** 排出完整命盘 */
+function showChart(id){
+  const out = document.getElementById('baziout');
+  const p = profOf(id);
+  if (!p){ out.innerHTML = '<div class="empty">这条档案读不出来，可能生辰填错了。</div>'; return; }
+
+  const zod = ML.ZODIAC[ML.ZHI.indexOf(p.yearZhi)];
+  let h = '<div class="bzinfo"><b style="font-size:15px">' + esc(p.name) + '</b>　'
+    + p.solar + '　' + p.lunarCn + '<br>'
+    + '生肖<b>' + zod + '</b>　星座' + p.xingZuo + '　日主<b>' + p.dayGan + '</b>（' + ML.GAN_WX[p.dayGan] + '）'
+    + '　胎元' + p.taiYuan + '　命宫' + p.mingGong + '　身宫' + p.shenGong + '</div>';
+
+  // 四柱
+  h += '<div class="tblwrap"><table class="bz"><tr><th></th>';
+  PILLAR_NAME.forEach(n => { h += '<th>' + n + '</th>'; });
+  h += '</tr>';
+  const row = (label, fn) => '<tr><th>' + label + '</th>'
+    + PILLAR_NAME.map((_, i) => '<td>' + fn(i) + '</td>').join('') + '</tr>';
+  const gans = [p.yearGan, p.monthGan, p.dayGan, p.hourGan];
+  h += row('十神', i => {
+    const s = [p.shiShen.year, p.shiShen.month, p.shiShen.day, p.shiShen.hour][i];
+    return '<span class="' + ssCls(s) + '">' + s + '</span>';
+  });
+  h += row('干支', i => '<span class="gz">' + p.pillars[i] + '</span>');
+  h += row('藏干', i => (p.hideGan[i] || []).join(''));
+  h += row('支中十神', i => (p.hideGan[i] || []).map(g => ML.shiShen(p.dayGan, g)).join('<br>'));
+  h += row('纳音', i => [p.naYin.year, p.naYin.month, p.naYin.day, p.naYin.hour][i]);
+  h += row('旬空', i => p.xunKongAll[i]);
+  h += row('地势', i => p.diShi[i]);
+  h += row('五行', i => p.wuXing[i]);
+  h += '</table></div>';
+
+  // 五行统计 / 日主强弱
+  const wc = p.wuXingCount;
+  h += '<div class="bzinfo" style="margin-top:10px">五行：';
+  ['木', '火', '土', '金', '水'].forEach(w => {
+    h += '<span class="wx wx-' + w + '">' + w + ' ' + wc[w] + '</span> ';
+  });
+  h += '<br>日主<b>' + p.dayGan + ML.GAN_WX[p.dayGan] + '</b>：同类（比劫+印）' + p.strong.same
+    + '，异类（食伤+财+官杀）' + p.strong.diff + ' → <b>' + p.strong.label + '</b>';
+  if (p.xiYong.good.length) {
+    h += '<br>喜用参考：<b>' + p.xiYong.good.join('、') + '</b>'
+      + '　忌：' + p.xiYong.bad.join('、');
+  }
+  h += '<br><span style="color:#8b8272;font-size:11.5px">强弱是「月令+数量」的粗判，真要论格局需结合调候与通根；此处只作筛选参考。</span></div>';
+
+  // 神煞
+  h += '<div class="sect"><h3>命带神煞</h3>';
+  h += p.shenSha.length
+    ? '<div class="tags good">' + p.shenSha.map(s => '<span>' + s.name + '<em style="font-style:normal;color:#a89f8e"> ' + s.at + '</em></span>').join('') + '</div>'
+    : '<div style="color:#8b8272;font-size:12.5px">四柱未见常用神煞</div>';
+  h += '</div>';
+
+  // 大运
+  const yun = ML.buildYun(p);
+  if (yun && yun.daYun.length){
+    const nowY = new Date().getFullYear();
+    h += '<div class="sect"><h3>大运</h3><div class="bzinfo">'
+      + '出生后 <b>' + yun.qiYun.year + '</b> 年 <b>' + yun.qiYun.month + '</b> 个月 <b>' + yun.qiYun.day + '</b> 天起运'
+      + '（' + (yun.qiYun.solar || '') + '），' + (yun.forward ? '顺排' : '逆排') + '</div>';
+    const isCur = d => nowY >= d.startYear && nowY <= d.endYear;
+    const dyRow = (label, fn, cls) => '<tr><th>' + label + '</th>' + yun.daYun.map(d =>
+      '<td class="' + (isCur(d) ? 'cur ' : '') + (cls || '') + '">' + fn(d) + '</td>').join('') + '</tr>';
+    h += '<div class="tblwrap"><table class="bz dy">'
+      + dyRow('大运', d => '<span class="gz">' + d.gz + '</span>')
+      + dyRow('十神', d => '<span class="' + ssCls(d.shiShen) + '">' + clamp(d.shiShen, 2) + '</span>')
+      + dyRow('年龄', d => d.startAge + '–' + d.endAge)
+      + dyRow('年份', d => d.startYear)
+      + '</table></div>';
+
+    // 当前大运的流年
+    const cur = yun.daYun.find(isCur);
+    if (cur && cur.liuNian.length){
+      h += '<div class="bzinfo" style="margin-top:8px">当前大运 <b>' + cur.gz + '</b>（' + cur.startAge + '–' + cur.endAge + '岁）的流年：</div>';
+      const lnRow = (label, fn, cls) => '<tr><th>' + label + '</th>' + cur.liuNian.map(l =>
+        '<td class="' + (l.year === nowY ? 'cur ' : '') + (cls || '') + '">' + fn(l) + '</td>').join('') + '</tr>';
+      h += '<div class="tblwrap"><table class="bz ln">'
+        + lnRow('流年', l => '<span class="gz">' + l.gz + '</span>')
+        + lnRow('十神', l => '<span class="' + ssCls(l.shiShen) + '">' + clamp(l.shiShen, 2) + '</span>')
+        + lnRow('岁', l => l.age)
+        + lnRow('公元', l => l.year)
+        + '</table></div>';
+    }
+    h += '</div>';
+  }
+  h += '<p class="note" style="margin-top:12px"><span class="hd">提示</span>'
+    + '命盘是给人看的，命是给人走的。这里只把传统排法的结果摊开，不做吉凶断语。'
+    + '想把上面这些术语翻成人话，去<b>「解读」</b>那一页。</p>';
+  out.innerHTML = h;
+}
+
+// ══════════════════════════════════════════════════════════════════════
+//  解读层：命理解读 · 今日 · 择时 · 合婚 · 起名 · 号码 · 提醒
+//  所有推算都在 RD（js/reading.js）里，本段只负责取数据、拼 HTML。
+// ══════════════════════════════════════════════════════════════════════
+
+/** 把命主填进四个下拉；顺手把「合婚」的两个选成不同的人 */
+function initProfSelects(){
+  ['rdProf', 'hmA', 'hmB', 'nmProf'].forEach(id => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    const keep = el.value;
+    el.innerHTML = PROFS.map(p => '<option value="' + p.id + '">' + esc(p.name) + '</option>').join('');
+    if (keep && PROFS.some(p => p.id === keep)) el.value = keep;
+  });
+  const a = document.getElementById('hmA'), bEl = document.getElementById('hmB');
+  if (a && bEl && PROFS.length >= 2 && a.value === bEl.value){
+    const other = PROFS.filter(p => p.id !== a.value)[0];
+    if (other) bEl.value = other.id;
+  }
+  if (state.view === 'rd') renderRd();
+}
+function selProf(id){
+  const el = document.getElementById(id);
+  const p = el && el.value ? profOf(el.value) : null;
+  return (p && p.date) ? p : null;
+}
+function initRdDate(){
+  const el = document.getElementById('hrDate');
+  if (el && !el.value) el.value = todayISO();
+  initProfSelects();
+}
+
+function renderRd(){
+  const hint = document.getElementById('rdHint'), out = document.getElementById('rdOut'),
+        box = document.getElementById('rdToday');
+  const p = selProf('rdProf');
+  if (!p){
+    if (hint) hint.textContent = '';
+    if (box) box.innerHTML = '';
+    out.innerHTML = '<div class="empty">还没有命主档案。先到「命主」页填一个生辰，这一页才有东西可看。</div>';
+    return;
+  }
+  hint.textContent = p.solar + ' ' + String(p.time).slice(0, 5) + '　'
+    + (p.gender ? '男' : '女') + '　日主' + p.dayGan + '（' + ML.GAN_WX[p.dayGan] + '）';
+  box.innerHTML = todayCard(p);
+  const secs = RD.read(p, ML.buildYun(p), new Date().getFullYear());
+  out.innerHTML = secs.map(s =>
+    '<div class="sect"><h3>' + s.h + '</h3><div class="rdbody">' + s.body + '</div>'
+    + '<div class="rdev"><b>依据</b>' + s.ev.map(x => '<span>' + esc(x) + '</span>').join('') + '</div>'
+    + '</div>').join('');
+}
+
+/** 今日：这一天对这个人是顺是逆（复用择日那套 dayRelation，口径一致） */
+const REL_TXT = {
+  good: ['顺', '#2f6b3d', '今天跟你合得来，能推的事往前推。'],
+  ok:   ['平', '#8b8272', '今天没什么特别的，按计划走。'],
+  warn: ['留神', '#a8842c', '今天偏消耗，重要的事别赶在这一天。'],
+  bad:  ['冲', '#a8322d', '今天的日支与你相冲／相刑，传统上是要避的日子——不是不能做事，是不宜定下来。']
+};
+function todayCard(p){
+  const t = todayISO();
+  const rec = recOrNull(t, 1);
+  if (!rec) return '<div class="sect"><h3>今日</h3><div style="color:#8b8272">今天（'
+    + t + '）不在收录范围（' + MIN_ISO + ' 起）。</div></div>';
+  const rel = ML.dayRelation(p, { gz: rec.gz, zhi: rec.gz[1], gan: rec.gz[0],
+                                  naYin: rec.nay || rec.nay, chong: rec.chong });
+  const [lab, col, word] = REL_TXT[rel.level] || REL_TXT.ok;
+  const hd = holidayOf(t);
+
+  let h = '<div class="sect"><h3>今日 · ' + t + '　' + rec.gz + '日</h3>';
+  h += '<div class="rdbody"><p><span class="rlv" style="background:' + col + '">' + lab + '</span>'
+    + '对<b>' + esc(p.name) + '</b>来说，' + word + '</p>';
+  if (hd) h += '<p>' + (hd.work ? '<b style="color:#8b8272">今天补班</b>（' : '<b style="color:#a8322d">今天放假</b>（')
+    + esc(hd.n) + '）。</p>';
+  h += '<p>宜：' + (rec.yi.slice(0, 8).join('、') || '—') + '<br>忌：'
+    + (rec.ji.slice(0, 8).join('、') || '—')
+    + (rec.ji.length > 8 ? ' 等' : '') + '</p></div>';
+  if (rel.notes.length){
+    h += '<div class="rdev"><b>为什么</b>' + rel.notes.map(n =>
+      '<span>' + esc(n.t) + '</span>').join('') + '</div>';
+  }
+  h += '<div style="color:#8b8272;font-size:11.5px;margin-top:6px">这一行是拿择日那套权重算的：'
+    + '日支冲／刑本命为硬排除，三合六合、天乙、禄神加分，羊刃减分。'
+    + '同口径也用在「择吉日」那一页。</div>';
+  h += '</div>';
+  return h;
+}
+
+function renderHours(){
+  const out = document.getElementById('hrOut');
+  const d = document.getElementById('hrDate').value;
+  if (!d){ out.innerHTML = '<div class="empty">先选个日期。</div>'; return; }
+  const p = selProf('rdProf');
+  let rows;
+  try { rows = RD.hours(p, d); }
+  catch(e){ out.innerHTML = '<div class="empty">这个日期算不出来：' + esc(e.message) + '</div>'; return; }
+  const best = rows.filter(r => !r.hard).slice(0, 4);
+  let h = '<div class="bzinfo" style="margin:10px 0"><b>' + d + '</b>　'
+    + (p ? '按「' + esc(p.name) + '」的口径挑——' : '还没选命主，只按当天吉时挑——')
+    + '推荐的时辰：<b>' + best.map(r => r.zhi + '时（' + r.range + '点）').join('、') + '</b></div>';
+  h += '<table class="bz" style="margin-top:4px"><tr><th>时辰</th><th>时段</th><th>干支</th><th>评分</th><th style="text-align:left">依据</th></tr>';
+  rows.forEach(r => {
+    const cls = r.hard ? ' s-bad' : r.score >= 25 ? ' s-good' : r.score > 0 ? '' : ' s-warn';
+    h += '<tr class="' + cls.trim() + '"><th>' + r.zhi + (r.label ? '<br><span style="font-size:10px;color:#8b8272">' + r.label + '</span>' : '')
+      + '</th><td>' + r.range + '</td><td>' + r.gz + '</td><td>' + r.score + '</td>'
+      + '<td style="text-align:left;font-size:11.5px">' + (r.notes.join('；') || '—') + '</td></tr>';
+  });
+  h += '</table>';
+  h += '<div style="color:#8b8272;font-size:11.5px;margin-top:8px">'
+    + '前两项（黄道吉时、地支与本命的关系）是通行口径；时干十神那几项是本页按择日的权重加的，'
+    + '觉得不合自己的用法可以在 <code>js/reading.js</code> 的 hours() 里改。<br>'
+    + '打红的是硬排除——时辰地支冲你的年命或本命，传统大忌，再吉也不建议用。</div>';
+  out.innerHTML = h;
+}
+
+function doMarriage(){
+  const out = document.getElementById('hmOut');
+  const a = selProf('hmA'), b = selProf('hmB');
+  if (!a || !b){ out.innerHTML = '<div class="empty">先在「命主」页存两个生辰。</div>'; return; }
+  if (a.id && a.id === b.id){ out.innerHTML = '<div class="empty">两边选的是同一个人，换一个。</div>'; return; }
+  const m = RD.marriage(a, b);
+  const col = m.level === '上配' ? '#2f6b3d' : m.level === '需磨合' || m.level === '需留意' ? '#a8322d' : '#a8842c';
+  let h = '<div class="bzinfo" style="margin:10px 0"><b>' + esc(a.name) + '（' + a.solar + '）</b> × '
+    + '<b>' + esc(b.name) + '（' + b.solar + '）</b><br>'
+    + '<span class="rlv" style="background:' + col + '">' + m.level + '</span>'
+    + '综合分 <b>' + m.score + '</b>　<span style="color:#8b8272;font-size:11.5px">'
+    + '（分只反映上面这几条传统说法的加减，不是「能不能过」的判分）</span></div>';
+  h += m.items.map(x => '<div class="sect"><h3>' + x.t + '　<span style="color:'
+    + (x.bad ? '#a8322d' : x.s === '六合' || x.s === '三合' || x.s === '相生' || x.s === '互补' ? '#2f6b3d' : '#8b8272')
+    + ';font-weight:normal">' + x.s + '</span></h3><div class="rdbody"><p>' + x.note + '</p></div></div>').join('');
+  h += '<div class="sect" style="color:#8b8272;font-size:11.5px;line-height:1.9">'
+    + '合婚在传统里是「看两家底子合不合」，用的是生肖、日支、纳音这几层粗判——'
+    + '古时候见面难、信息少，才靠这个筛。<b>今天两个人能不能过到一块儿，靠的是怎么说话、怎么分钱、'
+    + '遇到事往哪边站</b>，这几条八字里没有。这段话只当是个开场话题用。</div>';
+  out.innerHTML = h;
+}
+
+function doNames(){
+  const out = document.getElementById('nmOut');
+  const p = selProf('nmProf');
+  if (!p){ out.innerHTML = '<div class="empty">先在「命主」页存一个生辰。</div>'; return; }
+  const n = RD.names(p);
+  let h = '<div class="bzinfo" style="margin:10px 0">按 <b>' + esc(p.name) + '</b>（日主' + p.dayGan
+    + ML.GAN_WX[p.dayGan] + '，' + p.strong.label + '）的八字：喜用参考 <b>'
+    + (p.xiYong.good.join('、') || '（日主中和，没有明显偏向）') + '</b>'
+    + (p.xiYong.bad.length ? '，忌 ' + p.xiYong.bad.join('、') : '') + '</div>';
+  n.rows.forEach(r => {
+    h += '<div class="sect"><h3>' + r.w + '　<span style="font-weight:normal;color:#8b8272;font-size:12px">'
+      + r.why + '</span></h3><div class="tags good" style="line-height:2.2">'
+      + r.chars.map(c => '<span style="cursor:default">' + c + '</span>').join('') + '</div></div>';
+  });
+  h += '<div class="sect"><h3>还有这几关要过</h3><div class="rdbody">'
+    + n.tips.map(t => '<p>' + t + '</p>').join('') + '</div></div>';
+  h += '<div class="sect" style="color:#8b8272;font-size:11.5px;line-height:1.9">'
+    + '这里的字只是「这个字属这个五行」，没有搭配。真要定名字，先把两三个备选写出来念几遍、'
+    + '写几遍，再回头对五行——顺手比合八字重要得多。</div>';
+  out.innerHTML = h;
+}
+
+function doNumber(){
+  const out = document.getElementById('numOut');
+  const v = document.getElementById('numIn').value;
+  const r = RD.numberLuck(v);
+  if (!r){ out.innerHTML = '<div class="empty">输入数字或字母（车牌里的汉字会被忽略）。</div>'; return; }
+  const col = r.luck === '吉' ? '#2f6b3d' : r.luck === '凶' ? '#a8322d' : '#a8842c';
+  let h = '<div class="bzinfo" style="margin:10px 0">'
+    + '<b>' + esc(r.raw) + '</b>：各位相加 = ' + r.sum
+    + (r.hasLetter ? '（字母按 A=1…Z=26 折算）' : '')
+    + ' → 归到数理 <b style="font-size:16px">' + r.n + '</b>　'
+    + '<span class="rlv" style="background:' + col + '">' + r.luck + '</span>　' + r.text + '<br>'
+    + '尾数 ' + r.tail + '，按河图数属 <b>' + r.tailWx + '</b>。</div>';
+  h += '<div style="color:#8b8272;font-size:11.5px">81 个数理里吉 ' + r.groups.吉
+    + ' 个、半吉 ' + r.groups.半吉 + ' 个、凶 ' + r.groups.凶 + ' 个——'
+    + '随便一个号码算出来是吉的概率本来就有三分之一强，所以「算出来是吉」并不说明什么。</div>';
+  out.innerHTML = h;
+}
+
+/** 提醒：生日倒数 + 标记的日子临近 */
+function renderRemind(){
+  const el = document.getElementById('remindOut');
+  if (!el) return;
+  const t = todayISO();
+  const items = RD.reminders(
+    PROFS.map(p => profOf(p.id)).filter(Boolean),
+    getFavs(), t);
+  if (!items.length){
+    el.innerHTML = '<div class="empty">近 90 天里没有要记的事。'
+      + '（在「命主」页存下生辰，或在月历上「★ 标记这一天」，这里就会提醒。）</div>';
+    return;
+  }
+  el.innerHTML = '<div class="plist" style="display:block">' + items.map(x =>
+    '<div class="rcard k-' + x.kind + '"><b>' + esc(x.title) + '</b>'
+    + '<span>' + esc(x.when) + '　' + (x.days === 0 ? '<b>就是今天</b>' : x.days + ' 天后') + '</span>'
+    + '<div>' + x.note + '</div></div>').join('') + '</div>';
+}
+/** 把生日与标记的日子导成 .ics。文件在本机拼，不联网、不上传。 */
+function exportIcs(){
+  const out = document.getElementById('icsOut');
+  if (!out) return;
+  let txt = null;
+  try {
+    txt = RD.ics(PROFS.map(p => profOf(p.id)).filter(Boolean), getFavs(), todayISO(), { years: 10 });
+  } catch (e) { out.textContent = '没导出来：' + e.message; return; }
+  if (!txt){
+    out.textContent = '现在没有可导的事——先在「命主」页存个生辰，或在月历上标记几天。';
+    return;
+  }
+  const n = (txt.match(/BEGIN:VEVENT/g) || []).length;
+  const url = URL.createObjectURL(new Blob([txt], { type: 'text/calendar;charset=utf-8' }));
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = '择吉万年历-生日与标记.ics';
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  // blob URL 不撤会一直占着内存，撤太早 Safari 又可能没读完
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+  out.textContent = '已导出 ' + n + ' 个事件（未来 10 年）。Mac 上双击文件即可导入「日历」。';
+}
+
+// —— 日期工具 ——
+function convSolar(){
+  const d = document.getElementById('csDate').value, out = document.getElementById('csOut');
+  if (!d){ out.textContent = '请先选日期'; return; }
+  const p = d.split('-').map(Number);
+  try {
+    const s = Solar.fromYmd(p[0], p[1], p[2]), l = s.getLunar(), jq = l.getJieQi();
+    const fest = s.getFestivals().concat(l.getFestivals());
+    out.innerHTML = '<b>' + l.getYearInGanZhi() + '年 ' + l.getMonthInGanZhi() + '月 ' + l.getDayInGanZhi() + '日</b><br>'
+      + l.getYearInChinese() + '年' + l.getMonthInChinese() + '月' + l.getDayInChinese()
+      + '（' + WK[s.getWeek()] + '）　生肖' + l.getYearShengXiao()
+      + '<br>值日：' + l.getDayTianShen() + '（' + l.getDayTianShenType() + '）　' + l.getZhiXing() + '日'
+      + '　纳音 ' + l.getDayNaYin() + '　冲' + l.getDayChongDesc() + ' 煞' + l.getDaySha()
+      + (jq ? '<br>节气：<b>' + jq + '</b>' : '')
+      + (fest.length ? '<br>节日：' + fest.join('、') : '')
+      + '<br>宜：' + (l.getDayYi().join('、') || '—')
+      + '<br>忌：' + (l.getDayJi().join('、') || '—');
+  } catch(e){ out.textContent = '这个日期算不出来：' + e.message; }
+}
+function convLunar(){
+  const y = document.getElementById('lnY').value, m = document.getElementById('lnM').value, d = document.getElementById('lnD').value;
+  const out = document.getElementById('lnOut');
+  if (!y || !m || !d){ out.textContent = '农历年月日都填上'; return; }
+  const leap = document.getElementById('lnLeap').checked;
+  try {
+    // lunar-javascript 用负数表示闰月
+    const l = Lunar.fromYmd(parseInt(y, 10), leap ? -Math.abs(parseInt(m, 10)) : parseInt(m, 10), parseInt(d, 10));
+    const s = l.getSolar(), jq = l.getJieQi();
+    out.innerHTML = '对应公历：<b>' + s.toYmd() + '（' + WK[s.getWeek()] + '）</b><br>'
+      + l.getYearInGanZhi() + '年 ' + l.getMonthInGanZhi() + '月 ' + l.getDayInGanZhi() + '日'
+      + '　生肖' + l.getYearShengXiao() + (jq ? '　节气 ' + jq : '')
+      + '<br>宜：' + (l.getDayYi().join('、') || '—')
+      + '<br>忌：' + (l.getDayJi().join('、') || '—');
+  } catch(e){ out.textContent = '这个农历日期算不出来：' + e.message; }
+}
+function calcDiff(){
+  const a = document.getElementById('d1').value, b = document.getElementById('d2').value;
+  const out = document.getElementById('dfOut');
+  if (!a || !b){ out.textContent = '两个日期都选上'; return; }
+  const dd = daysBetween(a, b);
+  const abs = Math.abs(dd);
+  const aRec = recOrNull(a, 0), bRec = recOrNull(b, 0);
+  out.innerHTML = '<b>' + abs + ' 天</b>（约 ' + (abs / 7).toFixed(1) + ' 周 / ' + (abs / 30.44).toFixed(1) + ' 个月）'
+    + '　' + a + ' → ' + b + (dd < 0 ? '（后一个在前）' : '')
+    + (aRec ? '<br>' + a + '：农历' + aRec.lm + aRec.ld + '　' + aRec.gz + '日　' + aRec.ty + '·' + aRec.ts : '')
+    + (bRec ? '<br>' + b + '：农历' + bRec.lm + bRec.ld + '　' + bRec.gz + '日　' + bRec.ty + '·' + bRec.ts : '');
+}
+
+// —— 节气表 ——
+function initJqYears(){
+  const sel = document.getElementById('jqYear');
+  if (sel.options.length) return;
+  const y0 = +MIN_ISO.slice(0, 4), y1 = +MAX_ISO.slice(0, 4);
+  const cur = new Date().getFullYear();
+  for (let y = y0; y <= y1; y++){
+    const o = document.createElement('option');
+    o.value = y; o.textContent = y + ' 年';
+    if (y === cur) o.selected = true;
+    sel.appendChild(o);
+  }
+}
+function renderJq(){
+  const sel = document.getElementById('jqYear');
+  const y = sel && sel.value ? +sel.value : new Date().getFullYear();
+  const out = [];
+  for (let i = 0; i < 366; i++){
+    const key = isoOf(Date.parse(y + '-01-01T00:00:00') + i * DAY_MS);
+    if (key.slice(0, 4) !== String(y)) break;
+    if (!inRange(key)) break;
+    const r = getRec(key, 0);
+    if (r.jq) out.push(r);
+  }
+  document.getElementById('jqlist').innerHTML = '<div class="jqgrid">'
+    + out.map(r => {
+        const dt = new Date(r.d + 'T00:00:00');
+        return '<div><b>' + r.jq + '</b>' + (dt.getMonth() + 1) + '月' + dt.getDate() + '日'
+          + '<br>农历' + r.lm + r.ld + '　' + r.gz + '日</div>';
+      }).join('') + '</div>';
+}
+
+// —— 首屏渲染 ——
+initProfs();                 // 读回用事人选择并渲染筹码
+initItems();                 // 内部会兜底 state.item 与下拉选中项
+setAmTitle();
+render();
+renderHot();
+if (inRange(todayISO())){ state.sel = todayISO(); showDetail(getRec(todayISO(), 2)); }
+try { if (localStorage.getItem('almanac-view') === 'am') setView('am'); } catch(e){}
+
+// —— 跨设备同步 ——
+// 打开时对一次（本机这份交上去、把别的设备的改动拿回来），之后每次切回本页再对一次。
+// 连不上就安静地退回本地模式，不打扰 —— 见 syncPush 里的 catch。
+paintSync();
+syncPush();
+let lastSync = Date.now();
+document.addEventListener('visibilitychange', function(){
+  // 来回切标签页很频繁，20 秒内的重复同步没意义
+  if (document.visibilityState === 'visible' && Date.now() - lastSync > 20000){
+    lastSync = Date.now();
+    syncPush();
+  }
+});
+
+// —— 空闲预热 ——
+// 「择吉日」要把往后三年逐天算一遍 level 0（宜/冲/等第）。首屏之后趁浏览器空闲
+// 分片算掉，用户切页签时就不用现算。每片只跑几毫秒，不跟交互抢主线程。
+(function warmup(){
+  if (!window.requestIdleCallback) return;
+  const from = inRange(todayISO()) ? todayISO() : MIN_ISO;
+  const base = msOf(from);
+  let i = 0;
+  function chunk(){
+    requestIdleCallback(function(dl){
+      while (i < AM_SPAN && dl.timeRemaining() > 4){
+        const key = isoOf(base + i * DAY_MS);
+        i++;
+        if (!inRange(key)){ i = AM_SPAN; break; }
+        getRec(key, 0);
+      }
+      if (i < AM_SPAN) chunk();
+    }, {timeout: 2000});
+  }
+  chunk();
+})();
+</script>
+</body>
+</html>

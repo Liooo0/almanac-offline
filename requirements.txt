@@ -1,0 +1,5 @@
+cnlunar==0.2.4
+lunar-python==1.4.8
+qrcode==8.2
+pillow==11.3.0
+playwright==1.60.0
